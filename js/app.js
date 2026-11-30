@@ -7,6 +7,9 @@ const app = $('#app');
 let current = null;      // { name, view, el }
 const navStack = [];     // in-platform history for the back button
 let lastNoteCount = 0;
+export const APP_VERSION = '1.1.0';
+export const APP_BUILD = 2;
+const updateState = { checked: false, hasUpdate: false, remote: null, error: '' };
 
 /* ---------- shared UI pieces ---------- */
 export const pill = st => `<span class="pill p-${st}">${db.STATUS[st]}</span>`;
@@ -52,7 +55,8 @@ const NAV = {
     ['inbox', 'رسائل أولياء الأمور', 'chat'],
     ['users', 'المستخدمون', 'users'],
     ['audit', 'سجل العمليات', 'report'],
-    ['school', 'الإعدادات', 'gear']
+    ['school', 'الإعدادات', 'gear'],
+    ['update', 'تحديث التطبيق', 'download']
   ],
   admin: null, // same level as the platform admin: one runs the system, the other runs the school
   teacher: [
@@ -67,10 +71,11 @@ const NAV = {
     ['marks', 'الدرجات', 'grade'],
     ['promotion', 'النتائج والترحيل', 'up'],
     ['inbox', 'الرسائل', 'chat'],
-    ['notes', 'الإشعارات', 'bell']
+    ['notes', 'الإشعارات', 'bell'],
+    ['update', 'تحديث التطبيق', 'download']
   ],
-  parent: [['parent', 'أولادي', 'child'], ['posts', 'المنشورات', 'book'], ['timetable', 'الجدول', 'calendar'], ['marks', 'الدرجات', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['notes', 'الإشعارات', 'bell']],
-  student: [['me', 'اليوم', 'home'], ['timetable', 'جدولي', 'calendar'], ['posts', 'واجباتي', 'book'], ['marks', 'درجاتي', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['myatt', 'حضوري', 'check'], ['notes', 'الإشعارات', 'bell']],
+  parent: [['parent', 'أولادي', 'child'], ['posts', 'المنشورات', 'book'], ['timetable', 'الجدول', 'calendar'], ['marks', 'الدرجات', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
+  student: [['me', 'اليوم', 'home'], ['timetable', 'جدولي', 'calendar'], ['posts', 'واجباتي', 'book'], ['marks', 'درجاتي', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['myatt', 'حضوري', 'check'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
 };
 NAV.admin = NAV.owner;
 // A teacher sees only the sections the school gave them permission for.
@@ -83,11 +88,11 @@ const SIDE_GROUPS = [
   ['أجهزة واستثناءات البصمة', ['exemptions', 'devices']],
   ['التعليم', ['timetable', 'posts', 'marks', 'promotion']],
   ['التواصل والإشعارات', ['inbox', 'ask', 'notes']],
-  ['النظام', ['users', 'audit', 'school']],
+  ['النظام', ['users', 'audit', 'school', 'update']],
 ];
 // Phone: four main sections in the bottom bar, everything else in «المزيد» (a sheet that slides up).
 const PRIMARY = { owner: ['dashboard', 'attendance', 'posts', 'inbox'], admin: ['dashboard', 'attendance', 'posts', 'inbox'], teacher: ['teacher', 'attendance', 'posts', 'marks'], parent: ['parent', 'posts', 'marks', 'ask'], student: ['me', 'timetable', 'posts', 'marks'] };
-const TILE = { staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
+const TILE = { staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
 function mobileNav(c, name, items, groups, other, cred, link) {
   const prim = PRIMARY[c.role].map(id => items.find(it => it[0] === id)).filter(Boolean);
   const rest = items.filter(it => !prim.includes(it));
@@ -133,6 +138,7 @@ export function scope() {
 // Count shown on a nav item: unread notifications, new posts, new marks.
 function readerKey(c) { return c.role === 'parent' ? c.roleInfo.guardianId : c.role === 'student' ? 's:' + c.roleInfo.studentId : null; }
 function badgeFor(c, id) {
+  if (id === 'update') return updateState.hasUpdate ? 1 : 0;
   if (id === 'notes') return db.unread(c.inbox);
   if (id === 'inbox') return db.openTickets(scope());
   if (id === 'ask') return db.chatUnread(c.inbox);
@@ -807,6 +813,8 @@ function goBack() {
   location.hash = prev || parent || `#/${HOME[c.role]}`;
 }
 function onChromeClick(e) {
+  const updLink = e.target.closest('a[href="#/update"], [data-app-update]');
+  if (updLink) { e.preventDefault(); toggleMore(false); openAppUpdateModal(); return; }
   if (e.target.closest('[data-notif-req]')) { requestDeviceNotifs(); return; }
   if (e.target.closest('[data-notif-dismiss]')) { try { sessionStorage.setItem('hader-notif-dismiss', '1'); } catch { } $('#notif-ask-bar')?.remove(); return; }
   if (e.target.closest('[data-totp]')) { totpModal(); return; }
@@ -995,6 +1003,7 @@ db.subscribe(what => {
   if (fresh > lastNoteCount && n[0] && !n[0].read) {
     toast(n[0].title, n[0].body, n[0].kind);
     sendDeviceNotification(n[0].title, n[0].body, {
+      kind: n[0].kind || 'in',
       tag: 'hader-' + (n[0].id || n[0].ts),
       url: n[0].kind === 'mark' ? './#/marks' : n[0].kind === 'post' ? './#/posts' : './#/notes',
     });
@@ -1008,7 +1017,7 @@ function refreshTop() {
   // Re-render the bell counts and the clock button without touching inputs.
   const c = ctx(); const un = db.unread(c.inbox);
   $$('[data-bell]').forEach(a => { a.querySelector('.cnt')?.remove(); if (un) a.insertAdjacentHTML('beforeend', `<span class="cnt">${un}</span>`); });
-  ['notes', 'posts', 'marks', 'inbox', 'ask', 'timetable'].forEach(id => { const n = badgeFor(c, id); $$(`.nav a[href="#/${id}"],.bnav a[href="#/${id}"],.mtile[href="#/${id}"]`).forEach(a => { a.querySelector('.cnt')?.remove(); if (n) a.insertAdjacentHTML('beforeend', `<span class="cnt">${n}</span>`); }); });
+  ['notes', 'posts', 'marks', 'inbox', 'ask', 'timetable', 'update'].forEach(id => { const n = badgeFor(c, id); $$(`.nav a[href="#/${id}"],.bnav a[href="#/${id}"],.mtile[href="#/${id}"]`).forEach(a => { a.querySelector('.cnt')?.remove(); if (n) a.insertAdjacentHTML('beforeend', `<span class="cnt">${n}</span>`); }); });
   { const mb = $('[data-more]'); if (mb) { const prim = PRIMARY[c.role] || []; const n = navFor(c).filter(it => !prim.includes(it[0])).reduce((a, it) => a + badgeFor(c, it[0]), 0); mb.querySelector('.cnt')?.remove(); if (n) mb.insertAdjacentHTML('beforeend', `<span class="cnt">${n}</span>`); } }
   const btn = $('[data-clock]'); if (btn) { const p = db.clock().paused; btn.dataset.clock = p ? 'play' : 'pause'; btn.innerHTML = icon(p ? 'play' : 'pause', 14); $('.clock .dot')?.classList.toggle('live', !p); }
 }
@@ -1063,15 +1072,37 @@ export function notifSupport() {
   if (!hasApi) return { state: 'unsupported', ios };
   return { state: Notification.permission || 'default', ios };
 }
+const NOTIF_KIND_META = {
+  in:     { sub: 'متابعة الحضور',   icon: '✓' },
+  late:   { sub: 'تنبيه تأخير',     icon: '⏱' },
+  absent: { sub: 'تنبيه غياب',      icon: '!' },
+  mark:   { sub: 'درجة جديدة',      icon: '★' },
+  post:   { sub: 'منشور مدرسي',     icon: '◆' },
+  excuse: { sub: 'عذر غياب',        icon: '•' },
+  test:   { sub: 'إشعار النظام',    icon: '✓' },
+};
+function formatPhoneNotif(title, body, opts = {}) {
+  const school = db.settings?.()?.schoolName || 'منصة حاضر';
+  const meta = NOTIF_KIND_META[opts.kind] || NOTIF_KIND_META.in;
+  const cleanTitle = String(title || 'إشعار من منصة حاضر').trim();
+  const cleanBody = String(body || '').trim();
+  const subText = opts.subText || `${meta.sub} · ${school}`;
+  const fullBody = cleanBody ? `${cleanBody}\n${school}` : school;
+  return { title: cleanTitle, body: cleanBody || school, fullBody, subText };
+}
 export async function sendDeviceNotification(title, body, opts = {}) {
+  const f = formatPhoneNotif(title, body, opts);
   if (typeof window !== 'undefined' && window.HaderAndroid) {
     try {
-      return !!window.HaderAndroid.notify(String(title || 'منصة حاضر'), String(body || ''), String(opts.url || '#/notes'));
+      if (typeof window.HaderAndroid.notifyRich === 'function') {
+        return !!window.HaderAndroid.notifyRich(f.title, f.body, String(opts.url || '#/notes'), f.subText);
+      }
+      return !!window.HaderAndroid.notify(f.title, f.fullBody, String(opts.url || '#/notes'));
     } catch { return false; }
   }
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return false;
   const payload = {
-    body: String(body || ''),
+    body: f.fullBody,
     icon: './icons/icon-192.png',
     badge: './icons/icon-192.png',
     dir: 'rtl',
@@ -1084,12 +1115,12 @@ export async function sendDeviceNotification(title, body, opts = {}) {
   try {
     const reg = swReg || ('serviceWorker' in navigator ? await navigator.serviceWorker.ready.catch(() => null) : null);
     if (reg && typeof reg.showNotification === 'function') {
-      await reg.showNotification(title, payload);
+      await reg.showNotification(f.title, payload);
       return true;
     }
   } catch { }
   try {
-    const n = new Notification(title, payload);
+    const n = new Notification(f.title, payload);
     n.onclick = () => { window.focus(); if (opts.url && opts.url.includes('#')) location.hash = opts.url.slice(opts.url.indexOf('#')); n.close(); };
     return true;
   } catch { return false; }
@@ -1128,8 +1159,12 @@ export async function requestDeviceNotifs() {
     return;
   }
   if (ns.state === 'granted') {
-    const ok = await sendDeviceNotification('إشعار تجريبي من منصة «حاضر»', 'إشعارات جهازك مفعّلة وتعمل بنجاح ✓', { tag: 'hader-test-' + Date.now() });
-    toast(ok ? 'تم إرسال إشعار تجريبي لجهازك ✓' : 'الإشعارات مفعّلة على جهازك ✓', '');
+    const ok = await sendDeviceNotification(
+      'إشعار تجريبي · منصة «حاضر»',
+      'إشعارات هاتفك مفعّلة وتعمل بنجاح ✓ — ستصلك تنبيهات وصول الطالب والغياب والدرجات لحظة بلحظة.',
+      { kind: 'test', tag: 'hader-test-' + Date.now() }
+    );
+    toast(ok ? 'تم إرسال إشعار تجريبي لهاتفك ✓' : 'الإشعارات مفعّلة على جهازك ✓', '');
     syncNotifUI();
     return;
   }
@@ -1141,7 +1176,11 @@ export async function requestDeviceNotifs() {
         if (granted) {
           $('#notif-ask-bar')?.remove();
           toast('تم تفعيل إشعارات الجهاز بنجاح ✓', 'راح توصلك التنبيهات مباشرة على هاتفك');
-          await sendDeviceNotification('مرحباً بك في منصة «حاضر»', 'تم تفعيل إشعارات الحضور والغياب والدرجات على هاتفك بنجاح ✓', { tag: 'hader-welcome' });
+          await sendDeviceNotification(
+            'تم تفعيل إشعارات منصة «حاضر» ✓',
+            'ستصلك الآن تنبيهات وصول الطالب بالبصمة، الغياب، الدرجات الجديدة، والتبليغات المدرسية فور صدورها.',
+            { kind: 'in', tag: 'hader-welcome' }
+          );
           renderBell();
         } else {
           toast('تم رفض إذن الإشعارات', 'تكدر تفعله لاحقاً من إعدادات التطبيق بالهاتف', 'late');
@@ -1159,7 +1198,11 @@ export async function requestDeviceNotifs() {
     if (res === 'granted') {
       $('#notif-ask-bar')?.remove();
       toast('تم تفعيل إشعارات الجهاز بنجاح ✓', 'راح توصلك التنبيهات مباشرة على جهازك');
-      await sendDeviceNotification('مرحباً بك في منصة «حاضر»', 'تم تفعيل إشعارات الحضور والغياب والدرجات على جهازك بنجاح ✓', { tag: 'hader-welcome' });
+      await sendDeviceNotification(
+        'تم تفعيل إشعارات منصة «حاضر» ✓',
+        'ستصلك الآن تنبيهات وصول الطالب بالبصمة، الغياب، الدرجات الجديدة، والتبليغات المدرسية فور صدورها.',
+        { kind: 'in', tag: 'hader-welcome' }
+      );
       renderBell();
     } else if (res === 'denied') {
       toast('تم رفض إذن الإشعارات', 'تكدر تفعله لاحقاً من إعدادات المتصفح', 'late');
@@ -1193,6 +1236,131 @@ function injectNotifBanner(main) {
   if (top && top.nextSibling) main.insertBefore(bar, top.nextSibling);
   else main.prepend(bar);
 }
+
+/* ---------- app updates checker (Android APK + Web PWA) ---------- */
+const UPDATE_SOURCES = [
+  'https://raw.githubusercontent.com/qqhhhhaa-jpg/present-school/main/version.json',
+  './version.json',
+];
+export async function checkAppUpdate(silent = false) {
+  updateState.error = '';
+  const ts = Date.now();
+  let remote = null;
+  for (const base of UPDATE_SOURCES) {
+    try {
+      const r = await fetch(`${base}?t=${ts}`, { cache: 'no-store' });
+      if (r.ok) {
+        const j = await r.json();
+        if (j && (j.version || j.build)) { remote = j; break; }
+      }
+    } catch { }
+  }
+  updateState.checked = true;
+  if (remote) {
+    updateState.remote = remote;
+    const remoteBuild = Number(remote.build || 0);
+    updateState.hasUpdate = remoteBuild > APP_BUILD || (!!remote.version && remote.version !== APP_VERSION && remoteBuild >= APP_BUILD);
+    if (updateState.hasUpdate) {
+      refreshTop();
+      if (!silent) toast(`يتوفر تحديث جديد (${remote.version})`, 'اضغط «تحديث الآن» لتنزيل أحدث التحسينات');
+    }
+  } else {
+    updateState.error = 'تعذر الاتصال بخادم التحديثات الآن — تأكد من اتصال الإنترنت.';
+  }
+  return updateState;
+}
+async function applyWebUpdate() {
+  try {
+    if (swReg) await swReg.update();
+    if ('caches' in window) {
+      const ks = await caches.keys();
+      await Promise.all(ks.map(k => caches.delete(k)));
+    }
+  } catch { }
+  toast('جاري تحديث التطبيق...', 'سيُعاد فتح المنصة بأحدث نسخة');
+  setTimeout(() => location.reload(), 650);
+}
+export function openAppUpdateModal() {
+  const isNative = !!(typeof window !== 'undefined' && window.HaderAndroid);
+  const renderBody = (m, close, loading = false) => {
+    const r = updateState.remote;
+    const notes = (r?.notes || [
+      'تحسين شكل ونص الإشعارات الواصلة للهاتف',
+      'توازن أبعاد أيقونة التطبيق على شاشة الهاتف',
+      'إضافة قسم «تحديث التطبيق» لفحص التحديثات المستقبلية'
+    ]);
+    let statusBox = '';
+    if (loading) {
+      statusBox = `<div class="card" style="background:var(--surface-100);padding:12px 14px;display:flex;align-items:center;gap:10px">
+        <span class="ki t" style="width:34px;height:34px;border-radius:10px">${icon('download', 17)}</span>
+        <div><b>جاري البحث عن تحديثات وتحسينات جديدة...</b><div class="muted small">نتحقق من أحدث إصدار لمنصة «حاضر»</div></div>
+      </div>`;
+    } else if (updateState.hasUpdate && r) {
+      statusBox = `<div class="card" style="background:var(--teal-soft);border-color:var(--teal);padding:12px 14px">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+          <b style="color:var(--teal-ink);font-size:15px">يتوفر تحديث جديد: الإصدار <span class="num">${esc(r.version)}</span></b>
+          <span class="pill p-in">تحديث متاح</span>
+        </div>
+        <div class="small" style="margin-top:4px;color:var(--ink)">تاريخ الإصدار: <span class="num">${esc(r.date || '')}</span></div>
+      </div>`;
+    } else if (updateState.error) {
+      statusBox = `<div class="card" style="background:var(--amber-soft);border-color:#F2D29A;padding:12px 14px">
+        <b style="color:var(--amber-ink)">لم يتمكن من فحص التحديثات</b>
+        <div class="small" style="margin-top:4px">${esc(updateState.error)}</div>
+      </div>`;
+    } else {
+      statusBox = `<div class="card" style="background:var(--teal-soft);border-color:var(--teal);padding:12px 14px">
+        <b style="color:var(--teal-ink)">تطبيقك محدّث على آخر إصدار ✓</b>
+        <div class="small" style="margin-top:4px">أنت تستخدم أحدث نسخة متوفرة حالياً من منصة «حاضر» (<span class="num">${APP_VERSION}</span>).</div>
+      </div>`;
+    }
+    const box = $('#upd-box', m);
+    if (!box) return;
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:12px">
+        ${logo(52)}
+        <div style="flex:1">
+          <b style="font-size:16px">منصة «حاضر»</b>
+          <div class="muted small">الإصدار الحالي: <b class="num">${APP_VERSION}</b> (البناء <span class="num">${APP_BUILD}</span>) · ${isNative ? 'تطبيق أندرويد' : 'نسخة الويب / PWA'}</div>
+        </div>
+      </div>
+      ${statusBox}
+      <div class="card" style="padding:12px 14px">
+        <b class="small" style="display:block;margin-bottom:6px">${updateState.hasUpdate ? 'ما الجديد في هذا التحديث:' : 'آخر التحسينات في نسختك الحالية:'}</b>
+        <ul class="small" style="margin:0;padding-inline-start:18px;line-height:1.9;color:var(--ink)">
+          ${notes.map(x => `<li>${esc(x)}</li>`).join('')}
+        </ul>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+        <button type="button" class="btn sm" id="upd-recheck" ${loading ? 'disabled' : ''}>${icon('download', 14)}فحص التحديثات الآن</button>
+        ${updateState.hasUpdate
+          ? `<button type="button" class="btn pr" id="upd-go">${icon('download', 15)}${isNative ? 'تحميل وتثبيت التحديث الجديد' : 'تحديث المنصة الآن'}</button>`
+          : (!isNative ? `<button type="button" class="btn pr" id="upd-refresh">${icon('check', 15)}تحديث الذاكرة</button>` : `<button type="button" class="btn pr" data-close>تمام</button>`)}
+      </div>`;
+    $('#upd-recheck', m)?.addEventListener('click', async () => {
+      renderBody(m, close, true);
+      await checkAppUpdate(true);
+      renderBody(m, close, false);
+    });
+    $('#upd-refresh', m)?.addEventListener('click', () => applyWebUpdate());
+    $('#upd-go', m)?.addEventListener('click', () => {
+      if (isNative) {
+        const target = r?.apkUrl || r?.webUrl || 'https://github.com/qqhhhhaa-jpg/present-school/releases/latest';
+        if (window.HaderAndroid?.openUrl) window.HaderAndroid.openUrl(target);
+        else window.open(target, '_blank');
+        toast('جاري فتح رابط تحميل التحديث الجديد', 'بعد التحميل اضغط عليه للتحديث المباشر');
+      } else {
+        applyWebUpdate();
+      }
+    });
+  };
+  modal('تحديث التطبيق', `<div id="upd-box" style="display:flex;flex-direction:column;gap:12px"></div>`, async (m, close) => {
+    renderBody(m, close, true);
+    await checkAppUpdate(true);
+    renderBody(m, close, false);
+  });
+}
+setTimeout(() => { checkAppUpdate(true); }, 3500);
 
 /* ---------- privacy: protect what parents and students see ----------
    A website cannot fully block screenshots (only a native app can). What it can do: no downloads, no copy/print,

@@ -1,4 +1,4 @@
-# بناء وتحديث نسخة أندرويد المحلية (حاضر.apk) بضغطة واحدة
+﻿# بناء وتحديث نسخة أندرويد المحلية (حاضر.apk) بضغطة واحدة
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 $bdir = "$env:LOCALAPPDATA\hader-android-build"
@@ -10,7 +10,7 @@ python build_single.py
 
 Write-Host "2/3 مزامنة الملفات مع مشروع Android..." -ForegroundColor Cyan
 New-Item -ItemType Directory -Force -Path "$www\icons" | Out-Null
-Copy-Item index.html, camera-scan.html, manifest.webmanifest, sw.js -Destination $www -Force
+Copy-Item index.html, camera-scan.html, manifest.webmanifest, sw.js, version.json -Destination $www -Force
 Copy-Item icons\* -Destination "$www\icons" -Force
 Set-Location $bdir
 npx cap copy android
@@ -23,4 +23,5 @@ Set-Location "$bdir\android"
 $apkSrc = "$bdir\android\app\build\outputs\apk\debug\app-debug.apk"
 $apkOut = Join-Path $root "حاضر.apk"
 Copy-Item $apkSrc $apkOut -Force
+Set-Location $root
 Write-Host "تم إنشاء التطبيق بنجاح: $apkOut" -ForegroundColor Green
