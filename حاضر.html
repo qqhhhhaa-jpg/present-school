@@ -14855,7 +14855,7 @@ route();
 
 /* ---------- app on the home screen (PWA) and the number on the app icon ---------- */
 let installEvt = null;
-const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const standalone = () => !!window.HaderAndroid || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 function showInstallBtn() { $$('[data-install]').forEach(b => b.hidden = standalone()); }
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; showInstallBtn(); });
@@ -14886,6 +14886,12 @@ function isIOSDevice() {
   return /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 }
 function notifSupport() {
+  if (typeof window !== 'undefined' && window.HaderAndroid) {
+    try {
+      const ok = !!window.HaderAndroid.hasNotifPerm();
+      return { state: ok ? 'granted' : 'default', ios: false, nativeAndroid: true };
+    } catch { return { state: 'granted', ios: false, nativeAndroid: true }; }
+  }
   const ios = isIOSDevice();
   const hasApi = typeof window !== 'undefined' && 'Notification' in window;
   if (ios && !standalone() && !hasApi) return { state: 'ios_install', ios: true };
@@ -14893,6 +14899,11 @@ function notifSupport() {
   return { state: Notification.permission || 'default', ios };
 }
 async function sendDeviceNotification(title, body, opts = {}) {
+  if (typeof window !== 'undefined' && window.HaderAndroid) {
+    try {
+      return !!window.HaderAndroid.notify(String(title || 'منصة حاضر'), String(body || ''), String(opts.url || '#/notes'));
+    } catch { return false; }
+  }
   if (typeof window === 'undefined' || !('Notification' in window) || Notification.permission !== 'granted') return false;
   const payload = {
     body: String(body || ''),
@@ -14955,6 +14966,23 @@ async function requestDeviceNotifs() {
     const ok = await sendDeviceNotification('إشعار تجريبي من منصة «حاضر»', 'إشعارات جهازك مفعّلة وتعمل بنجاح ✓', { tag: 'hader-test-' + Date.now() });
     toast(ok ? 'تم إرسال إشعار تجريبي لجهازك ✓' : 'الإشعارات مفعّلة على جهازك ✓', '');
     syncNotifUI();
+    return;
+  }
+  if (ns.nativeAndroid && window.HaderAndroid) {
+    try {
+      window.HaderAndroid.requestNotifPerm();
+      window.__onHaderNotifPerm = async granted => {
+        syncNotifUI();
+        if (granted) {
+          $('#notif-ask-bar')?.remove();
+          toast('تم تفعيل إشعارات الجهاز بنجاح ✓', 'راح توصلك التنبيهات مباشرة على هاتفك');
+          await sendDeviceNotification('مرحباً بك في منصة «حاضر»', 'تم تفعيل إشعارات الحضور والغياب والدرجات على هاتفك بنجاح ✓', { tag: 'hader-welcome' });
+          renderBell();
+        } else {
+          toast('تم رفض إذن الإشعارات', 'تكدر تفعله لاحقاً من إعدادات التطبيق بالهاتف', 'late');
+        }
+      };
+    } catch { toast('تعذر طلب إذن الإشعارات', '', 'late'); }
     return;
   }
   try {
