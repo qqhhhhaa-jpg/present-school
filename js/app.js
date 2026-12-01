@@ -38,27 +38,28 @@ export function modal(title, html, onMount) {
 }
 
 /* ---------- navigation per role ---------- */
+const SCHOOL_ADMIN_NAV = [
+  ['dashboard', 'الرئيسية', 'home'],
+  ['attendance', 'حضور الطلاب', 'check'],
+  ['students', 'الطلاب', 'child'],
+  ['classes', 'الصفوف والشعب', 'grid'],
+  ['reports', 'التقارير', 'report'],
+  ['staffAtt', 'حضور الكادر', 'users'],
+  ['exemptions', 'استثناءات البصمة', 'shield'],
+  ['devices', 'أجهزة البصمة', 'device'],
+  ['timetable', 'الجدول', 'calendar'],
+  ['posts', 'الواجبات والنشر', 'book'],
+  ['marks', 'الدرجات', 'grade'],
+  ['promotion', 'ترحيل الطلبة', 'up'],
+  ['inbox', 'رسائل أولياء الأمور', 'chat'],
+  ['users', 'المستخدمون', 'users'],
+  ['audit', 'سجل العمليات', 'report'],
+  ['school', 'الإعدادات', 'gear'],
+  ['update', 'تحديث التطبيق', 'download']
+];
 const NAV = {
-  owner: [
-    ['dashboard', 'الرئيسية', 'home'],
-    ['attendance', 'حضور الطلاب', 'check'],
-    ['students', 'الطلاب', 'child'],
-    ['classes', 'الصفوف والشعب', 'grid'],
-    ['reports', 'التقارير', 'report'],
-    ['staffAtt', 'حضور الكادر', 'users'],
-    ['exemptions', 'استثناءات البصمة', 'shield'],
-    ['devices', 'أجهزة البصمة', 'device'],
-    ['timetable', 'الجدول', 'calendar'],
-    ['posts', 'الواجبات والنشر', 'book'],
-    ['marks', 'الدرجات', 'grade'],
-    ['promotion', 'ترحيل الطلبة', 'up'],
-    ['inbox', 'رسائل أولياء الأمور', 'chat'],
-    ['users', 'المستخدمون', 'users'],
-    ['audit', 'سجل العمليات', 'report'],
-    ['school', 'الإعدادات', 'gear'],
-    ['update', 'تحديث التطبيق', 'download']
-  ],
-  admin: null, // same level as the platform admin: one runs the system, the other runs the school
+  owner: [['schools', 'كل المدارس', 'grid'], ...SCHOOL_ADMIN_NAV],
+  admin: SCHOOL_ADMIN_NAV,
   teacher: [
     ['teacher', 'اليوم', 'home'],
     ['attendance', 'حضور الطلاب', 'check'],
@@ -77,11 +78,11 @@ const NAV = {
   parent: [['parent', 'أولادي', 'child'], ['posts', 'المنشورات', 'book'], ['timetable', 'الجدول', 'calendar'], ['marks', 'الدرجات', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
   student: [['me', 'اليوم', 'home'], ['timetable', 'جدولي', 'calendar'], ['posts', 'واجباتي', 'book'], ['marks', 'درجاتي', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['myatt', 'حضوري', 'check'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
 };
-NAV.admin = NAV.owner;
 // A teacher sees only the sections the school gave them permission for.
 const NAV_PERM = { inbox: 'inbox', reports: 'reports', promotion: 'reports', exemptions: 'exemptions' };
 function navFor(c) { const items = NAV[c.role]; if (c.role !== 'teacher') return items; const tid = c.roleInfo.teacherId; return items.filter(([id]) => !NAV_PERM[id] || db.teacherCan(tid, NAV_PERM[id])); }
 const SIDE_GROUPS = [
+  ['إدارة المنصة', ['schools']],
   ['المتابعة اليومية', ['dashboard', 'teacher', 'parent', 'me']],
   ['حضور الطلاب', ['attendance', 'students', 'classes', 'reports', 'myatt']],
   ['دوام الكادر', ['staffAtt']],
@@ -92,7 +93,7 @@ const SIDE_GROUPS = [
 ];
 // Phone: four main sections in the bottom bar, everything else in «المزيد» (a sheet that slides up).
 const PRIMARY = { owner: ['dashboard', 'attendance', 'posts', 'inbox'], admin: ['dashboard', 'attendance', 'posts', 'inbox'], teacher: ['teacher', 'attendance', 'posts', 'marks'], parent: ['parent', 'posts', 'marks', 'ask'], student: ['me', 'timetable', 'posts', 'marks'] };
-const TILE = { staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
+const TILE = { schools: '#1E2B5C', staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
 function mobileNav(c, name, items, groups, other, cred, link) {
   const prim = PRIMARY[c.role].map(id => items.find(it => it[0] === id)).filter(Boolean);
   const rest = items.filter(it => !prim.includes(it));
@@ -120,7 +121,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-more-close]') || e.target.closest('.mtile') || e.target.closest('.macts button')) toggleMore(false);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMore(false); });
-const HOME = { owner: 'dashboard', admin: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
+const HOME = { owner: 'schools', admin: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
 
 export function ctx() {
   const s = db.session(); if (!s) return null;
@@ -763,7 +764,20 @@ function route() {
   const here = `#/${name}${arg ? '/' + arg : ''}`;
   if (navStack[navStack.length - 1] !== here) { if (navStack[navStack.length - 2] === here) navStack.pop(); else navStack.push(here); if (navStack.length > 30) navStack.shift(); }
 
-  const curRoleKey = `${c.phone}_${c.rid || c.role}`;
+  if (name === 'schools') {
+    activeRoleKey = 'schools_hub';
+    app.innerHTML = `<main class="main sch-hub-main" id="main"></main>`;
+    const main = $('#main');
+    current = { name, arg, view: views[name], el: main };
+    views[name].render(main, arg);
+    injectNotifBanner(main);
+    syncNotifUI();
+    applyProtection();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  const curRoleKey = `${c.phone}_${c.rid || c.role}_${db.activeSchool?.()?.id || ''}`;
   const shellNeeded = !$('.app') || !$('#main') || !$('.side .nav') || activeRoleKey !== curRoleKey;
 
   if (shellNeeded) {

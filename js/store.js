@@ -11,6 +11,44 @@ export { dayKey };
 export const REQUIRE_TOTP_ON_LOGIN = false;
 
 const KEY = 'hader-demo-v5';
+const SCHOOLS_KEY = 'hader-schools-v1';
+const ACTIVE_SCH_KEY = 'hader-active-school-v1';
+const DEFAULT_SCHOOLS = [
+  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3 } },
+  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 82, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3 } },
+  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 68, sections: 6, grades: 5, rate: 94, devOn: 2, devAll: 2 } },
+  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 74, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2 } },
+];
+let activeSchoolId = storage.get(ACTIVE_SCH_KEY) || 'sch_noor';
+const schoolKey = id => (!id || id === 'sch_noor') ? KEY : `${KEY}_${id}`;
+function loadSchoolsReg() {
+  const list = storage.get(SCHOOLS_KEY);
+  if (Array.isArray(list) && list.length) return list;
+  const initList = DEFAULT_SCHOOLS.map(x => ({ ...x, stats: { ...x.stats } }));
+  storage.set(SCHOOLS_KEY, initList);
+  return initList;
+}
+function saveSchoolsReg(list) { storage.set(SCHOOLS_KEY, list); }
+function syncActiveSchoolMeta() {
+  if (!S) return;
+  try {
+    const list = loadSchoolsReg();
+    const rec = list.find(x => x.id === activeSchoolId);
+    if (!rec) return;
+    const sum = summary(S.students, S.holiday ? days()[1] : days()[0]);
+    const devs = S.devices || [];
+    rec.name = S.settings?.schoolName || rec.name;
+    rec.stats = {
+      students: (S.students || []).length,
+      sections: (S.sections || []).length,
+      grades: (S.grades || []).length,
+      rate: sum.rate,
+      devOn: devs.filter(d => d.online).length,
+      devAll: devs.length,
+    };
+    saveSchoolsReg(list);
+  } catch { }
+}
 // Which device holds each account. On the server this is the session table; in the demo every
 // browser tab counts as its own device, so open a second tab to watch the first one get signed out.
 const ACTIVE_KEY = 'hader-active';
@@ -29,7 +67,7 @@ let tickTimer = null;
 
 export const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = what => { save(); listeners.forEach(fn => fn(what)); };
-const save = () => storage.set(KEY, S);
+const save = () => { storage.set(schoolKey(activeSchoolId), S); syncActiveSchoolMeta(); };
 
 /* ---------------- clock ----------------
    Default: the real time of the device (Baghdad time for users in Iraq).
@@ -394,32 +432,169 @@ function seedPosts(today) {
   ];
 }
 
+function seedSchoolData(meta, mode = 'real') {
+  const data = seed(mode);
+  if (meta?.name) data.settings.schoolName = meta.name;
+  if (meta?.managerName && data.admins?.[0]) data.admins[0].name = meta.managerName;
+  const n = Number(meta?.seedN || 0);
+  if (n > 0) {
+    // Give each additional school distinct realistic section/student/device counts
+    const keepSecCount = n === 1 ? 7 : 6;
+    if (data.sections.length > keepSecCount) {
+      data.sections = data.sections.slice(0, keepSecCount);
+      const secIds = new Set(data.sections.map(s => s.id));
+      data.students = data.students.filter(s => secIds.has(s.sectionId));
+      const stuIds = new Set(data.students.map(s => s.id));
+      data.events = data.events.filter(e => stuIds.has(e.studentId));
+      data.plan = data.plan.filter(p => stuIds.has(p.studentId));
+    }
+    if (n >= 2 && data.devices.length > 2) data.devices = data.devices.slice(0, 2);
+  }
+  return data;
+}
+function ensureSchoolBoot(data, saved) {
+  data.seen = data.seen || {};
+  data.holidays = data.holidays || [];
+  data.chats = data.chats || {}; data.tickets = data.tickets || [];
+  if (!data.marks) { S = data; data.marks = seedMarks(); data.markReads = {}; }
+  if (!data.creds) data.creds = saved?.creds || seedCreds();
+  if (!data.totp) data.totp = saved?.totp || {};
+  if (data.creds['07700000000'] && data.creds['07700000000'].hash === hashPw('hader2026')) {
+    data.creds['07700000000'].hash = '4of9nz';
+  }
+  if (data.settings?.protect && !data.settings.protect._wmOpt) {
+    data.settings.protect.watermark = false;
+    data.settings.protect._wmOpt = true;
+  }
+  if (!data.teacherEvents) data.teacherEvents = [];
+  if (!data.teacherExcuses) data.teacherExcuses = [];
+  if (!data.exemptions) data.exemptions = [];
+  data.clock.real = Date.now();
+  return data;
+}
+
+export function schoolsList() {
+  const list = loadSchoolsReg();
+  return list.map(sc => {
+    if (sc.id === activeSchoolId && S) {
+      const sum = summary(S.students, S.holiday ? days()[1] : days()[0]);
+      const devs = S.devices || [];
+      return {
+        ...sc,
+        name: S.settings?.schoolName || sc.name,
+        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length },
+      };
+    }
+    return sc;
+  });
+}
+export function activeSchool() {
+  const list = schoolsList();
+  return list.find(x => x.id === activeSchoolId) || list[0];
+}
+export function enterSchool(id) {
+  const list = loadSchoolsReg();
+  const meta = list.find(x => x.id === id);
+  if (!meta) return { ok: false, error: 'المدرسة غير موجودة.' };
+  if (S) save();
+  const keepOwnerCred = S?.creds?.['07700000000'];
+  const keepOwnerTotp = S?.totp?.['07700000000'];
+  const keepMode = S?.clock?.mode === 'demo' ? 'demo' : 'real';
+  activeSchoolId = meta.id;
+  storage.set(ACTIVE_SCH_KEY, activeSchoolId);
+  const saved = storage.get(schoolKey(activeSchoolId));
+  const todayKey = dayKey(new Date());
+  const next = saved && saved.v === 5 && saved.day === todayKey ? saved : seedSchoolData(meta, keepMode);
+  S = ensureSchoolBoot(next, saved);
+  if (keepOwnerCred) S.creds['07700000000'] = keepOwnerCred;
+  if (keepOwnerTotp) S.totp['07700000000'] = keepOwnerTotp;
+  IDX = null;
+  pruneExpiredProofs(Date.now());
+  tick(true);
+  save();
+  emit('school');
+  return { ok: true, school: activeSchool() };
+}
+export function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C' }) {
+  name = String(name || '').trim();
+  if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
+  const list = loadSchoolsReg();
+  const id = 'sch_' + Date.now().toString(36);
+  const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
+  const short = (words[0] || name).slice(0, 8);
+  const rec = {
+    id, name, short,
+    city: String(city || '').trim() || 'العراق',
+    stage: String(stage || '').trim() || 'متوسطة وإعدادية',
+    managerName: String(managerName || '').trim() || 'إدارة المدرسة',
+    color: color || '#1E2B5C',
+    active: true,
+    seedN: list.length,
+    stats: { students: 68, sections: 6, grades: 5, rate: 95, devOn: 2, devAll: 2 },
+  };
+  list.push(rec);
+  saveSchoolsReg(list);
+  // Seed initial school store cleanly so its stats are real right away
+  const prevS = S, prevId = activeSchoolId;
+  const fresh = seedSchoolData(rec, 'real');
+  S = fresh;
+  ensureSchoolBoot(fresh, null);
+  const sum = summary(fresh.students, fresh.holiday ? days()[1] : days()[0]);
+  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length };
+  storage.set(schoolKey(id), fresh);
+  S = prevS; activeSchoolId = prevId; IDX = null;
+  saveSchoolsReg(list);
+  emit('school');
+  return { ok: true, school: rec };
+}
+export function updateSchoolMeta(id, { name, city, stage, managerName, color, active }) {
+  const list = loadSchoolsReg();
+  const rec = list.find(x => x.id === id);
+  if (!rec) return { ok: false, error: 'المدرسة غير موجودة.' };
+  name = String(name || '').trim();
+  if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
+  rec.name = name;
+  const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
+  rec.short = (words[0] || name).slice(0, 8);
+  if (city !== undefined) rec.city = String(city).trim() || 'العراق';
+  if (stage !== undefined) rec.stage = String(stage).trim() || 'متوسطة وإعدادية';
+  if (managerName !== undefined) rec.managerName = String(managerName).trim() || 'إدارة المدرسة';
+  if (color) rec.color = color;
+  if (typeof active === 'boolean') rec.active = active;
+  saveSchoolsReg(list);
+  if (id === activeSchoolId && S?.settings) {
+    S.settings.schoolName = rec.name;
+    save();
+  }
+  emit('school');
+  return { ok: true, school: rec };
+}
+export function deleteSchool(id) {
+  const list = loadSchoolsReg();
+  if (list.length <= 1) return { ok: false, error: 'لا يمكن حذف آخر مدرسة في المنصة.' };
+  const next = list.filter(x => x.id !== id);
+  if (next.length === list.length) return { ok: false, error: 'المدرسة غير موجودة.' };
+  saveSchoolsReg(next);
+  storage.del(schoolKey(id));
+  if (activeSchoolId === id) {
+    enterSchool(next[0].id);
+  } else {
+    emit('school');
+  }
+  return { ok: true };
+}
+
 /* ---------------- lifecycle ---------------- */
 export function init() {
-  const saved = storage.get(KEY);
+  const list = loadSchoolsReg();
+  if (!list.some(x => x.id === activeSchoolId)) activeSchoolId = list[0].id;
+  const meta = list.find(x => x.id === activeSchoolId);
+  const saved = storage.get(schoolKey(activeSchoolId));
   const todayKey = dayKey(new Date());
-  S = saved && saved.v === 5 && saved.day === todayKey ? saved : seed(saved?.clock?.mode === 'demo' ? 'demo' : 'real');
-  S.seen = S.seen || {};
-  S.holidays = S.holidays || [];
-  S.chats = S.chats || {}; S.tickets = S.tickets || [];
-  if (!S.marks) { S.marks = seedMarks(); S.markReads = {}; }
-  if (!S.creds) S.creds = saved?.creds || seedCreds(); // generated logins survive a new demo day
-  if (!S.totp) S.totp = saved?.totp || {};
-  // Migrate owner/admin credential from old demo password to the new private password automatically
-  if (S.creds['07700000000'] && S.creds['07700000000'].hash === hashPw('hader2026')) {
-    S.creds['07700000000'].hash = '4of9nz';
-    save();
-  }
-  // Ensure watermark defaults to optional (off) unless administration explicitly toggled it
-  if (S.settings?.protect && !S.settings.protect._wmOpt) {
-    S.settings.protect.watermark = false;
-    S.settings.protect._wmOpt = true;
-    save();
-  }
-  if (!S.teacherEvents) S.teacherEvents = [];
-  if (!S.teacherExcuses) S.teacherExcuses = [];
-  if (!S.exemptions) S.exemptions = [];
-  S.clock.real = Date.now(); // resume from where the page was closed
+  const booted = saved && saved.v === 5 && saved.day === todayKey ? saved : seedSchoolData(meta, saved?.clock?.mode === 'demo' ? 'demo' : 'real');
+  S = booted;
+  ensureSchoolBoot(S, saved);
+  save();
   pruneExpiredProofs(Date.now());
   tick(true);
   clearInterval(tickTimer);

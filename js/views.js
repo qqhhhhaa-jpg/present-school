@@ -5209,7 +5209,172 @@ function deleteExemptionModal(ex, onDone) {
   });
 }
 
-export const views = { staffAtt, exemptions: exemptionsView, promotion: promotionView, timetable: timetableView, ask: askView, inbox: inboxView, login, me, myatt, users, audit: auditView, dashboard, attendance, reports, posts: postsView, marks: marksView, students, student, classes, section, devices, school: settings, teacher, parent, notes };
+/* ============ ADMIN SCHOOLS APPS HUB (تطبيقات المدارس للأدمن) ============ */
+const SCH_COLORS = ['#1E2B5C', '#0B7F70', '#6A5A9E', '#C47F17', '#2563EB', '#BE185D', '#0F766E', '#B45309'];
+const schoolsView = {
+  render(el) {
+    let q = '';
+    const c = ctx();
+    el.innerHTML = `
+      <div class="sch-shell">
+        <header class="sch-top">
+          <div class="sch-brand">
+            ${logo(46)}
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h1 style="margin:0;font-size:21px;font-weight:800;color:var(--brand)">مدارس منصة «حاضر»</h1>
+                <span class="pill p-present">لوحة الأدمن الرئيسي</span>
+              </div>
+              <div class="muted small">اضغط على تطبيق أي مدرسة للدخول إلى لوحتها وتفاصيلها الكاملة</div>
+            </div>
+          </div>
+          <div class="sch-top-acts">
+            <button type="button" class="btn pr" id="sch-add">${icon('plus', 17)}إضافة مدرسة</button>
+            <button type="button" class="btn danger" data-logout>${icon('logout', 16)}تسجيل الخروج</button>
+          </div>
+        </header>
+        <div id="sch-kpis" class="grid kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px"></div>
+        <div class="card" style="margin-top:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="field" style="flex:1;min-width:220px;margin:0">
+            <input class="input" id="sch-q" placeholder="ابحث عن مدرسة بالاسم، المحافظة، المرحلة، أو اسم المدير..." autocomplete="off">
+          </label>
+          <span class="muted small" id="sch-cnt"></span>
+        </div>
+        <div class="sch-grid" id="sch-grid"></div>
+      </div>`;
+
+    const draw = () => {
+      const all = db.schoolsList();
+      const totStu = all.reduce((a, s) => a + (s.stats?.students || 0), 0);
+      const avgRate = all.length ? Math.round(all.reduce((a, s) => a + (s.stats?.rate || 0), 0) / all.length) : 0;
+      const devOn = all.reduce((a, s) => a + (s.stats?.devOn || 0), 0);
+      const devAll = all.reduce((a, s) => a + (s.stats?.devAll || 0), 0);
+
+      $('#sch-kpis', el).innerHTML = `
+        ${kpi('grid', '', 'إجمالي المدارس', all.length, `${all.filter(x => x.active !== false).length} مدرسة فعّالة`, '')}
+        ${kpi('users', 't', 'إجمالي الطلاب بالمنصة', totStu, `موزعين على ${all.reduce((a, s) => a + (s.stats?.sections || 0), 0)} شعبة`, '')}
+        ${kpi('check', 't', 'متوسط الحضور العام', avgRate + '%', 'معدل جميع المدارس اليوم', '')}
+        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : 'يوجد جهاز منقطع', `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
+
+      const nq = norm(q);
+      const list = all.filter(s => !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq));
+      $('#sch-cnt', el).textContent = `عرض ${list.length} من ${all.length} مدرسة`;
+      const curId = db.activeSchool()?.id;
+
+      $('#sch-grid', el).innerHTML = list.length ? list.map(s => {
+        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0 };
+        const col = s.color || '#1E2B5C';
+        const badgeTxt = esc((s.short || s.name).slice(0, 6));
+        return `<article class="sch-card ${s.id === curId ? 'cur' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
+          <div class="sch-card-head">
+            <div class="sch-app-icon" style="--sc:${col}">
+              <span class="sch-app-glyph">${icon('home', 22)}</span>
+              <span class="sch-app-short">${badgeTxt}</span>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <b class="sch-title">${esc(s.name)}</b>
+              </div>
+              <div class="muted small" style="margin-top:2px">${esc(s.city)} · ${esc(s.stage)}</div>
+              <div class="muted small" style="margin-top:2px">الإدارة: <b style="color:var(--ink)">${esc(s.managerName || 'إدارة المدرسة')}</b></div>
+            </div>
+            <span class="pill ${s.active === false ? 'p-absent' : 'p-present'}">${s.active === false ? 'متوقفة' : 'فعّالة'}</span>
+          </div>
+
+          <div class="sch-stats">
+            <div><span class="muted small">الطلاب</span><b class="num">${st.students}</b></div>
+            <div><span class="muted small">الشعب</span><b class="num">${st.sections}</b></div>
+            <div><span class="muted small">الحضور</span><b class="num" style="color:var(--teal-ink)">${st.rate}%</b></div>
+            <div><span class="muted small">الأجهزة</span><b class="num">${st.devOn}/${st.devAll}</b></div>
+          </div>
+          <div class="sch-prog"><i style="width:${Math.max(4, Math.min(100, st.rate))}%;background:${col}"></i></div>
+
+          <div class="sch-foot">
+            <span class="sch-enter">دخول لوحة المدرسة ${icon('back', 14)}</span>
+            <div class="sch-mini-acts">
+              <button type="button" class="btn sm" data-edit-sch="${esc(s.id)}" title="تعديل بيانات المدرسة" aria-label="تعديل">${icon('gear', 13)}تعديل</button>
+              ${all.length > 1 ? `<button type="button" class="btn sm danger" data-del-sch="${esc(s.id)}" title="حذف المدرسة" aria-label="حذف">${icon('x', 13)}</button>` : ''}
+            </div>
+          </div>
+        </article>`;
+      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة للبحث «${esc(q)}»</div>`;
+    };
+
+    const schoolModal = (existing = null) => {
+      let pickedColor = existing?.color || SCH_COLORS[0];
+      modal(existing ? 'تعديل بيانات المدرسة' : 'إضافة مدرسة جديدة إلى المنصة', `
+        <form id="sch-f" style="display:flex;flex-direction:column;gap:12px" novalidate>
+          <label class="field">اسم المدرسة<input class="input" name="name" required placeholder="مثال: ثانوية المنصور الأهلية" value="${esc(existing?.name || '')}"></label>
+          <div class="grid g2" style="gap:10px">
+            <label class="field">المحافظة / المنطقة<input class="input" name="city" placeholder="مثال: بغداد · الكرخ" value="${esc(existing?.city || '')}"></label>
+            <label class="field">المرحلة الدراسية<input class="input" name="stage" placeholder="متوسطة وإعدادية" value="${esc(existing?.stage || 'متوسطة وإعدادية')}"></label>
+          </div>
+          <label class="field">اسم مدير المدرسة<input class="input" name="managerName" placeholder="مثال: أ. محمد علي" value="${esc(existing?.managerName || '')}"></label>
+          <div class="field">لون تطبيق المدرسة
+            <div class="sch-colors" id="sch-cols">${SCH_COLORS.map(col => `<button type="button" class="sch-cbtn ${col === pickedColor ? 'on' : ''}" data-scol="${col}" style="background:${col}" aria-label="${col}"></button>`).join('')}</div>
+          </div>
+          <div id="sch-err" class="small" style="color:var(--red-ink);font-weight:700;display:none"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+            <button type="button" class="btn" data-close>إلغاء</button>
+            <button type="submit" class="btn pr">${icon('check', 16)}${existing ? 'حفظ التعديلات' : 'إنشاء تطبيق المدرسة'}</button>
+          </div>
+        </form>`, (m, close) => {
+        $('#sch-cols', m).onclick = e => {
+          const b = e.target.closest('[data-scol]'); if (!b) return;
+          pickedColor = b.dataset.scol;
+          $$('.sch-cbtn', m).forEach(x => x.classList.toggle('on', x === b));
+        };
+        $('#sch-f', m).onsubmit = e => {
+          e.preventDefault();
+          const f = new FormData(e.target);
+          const payload = { name: f.get('name'), city: f.get('city'), stage: f.get('stage'), managerName: f.get('managerName'), color: pickedColor };
+          const r = existing ? db.updateSchoolMeta(existing.id, payload) : db.addSchool(payload);
+          if (!r.ok) { const er = $('#sch-err', m); er.textContent = r.error; er.style.display = 'block'; return; }
+          close();
+          toast(existing ? 'تم تحديث بيانات المدرسة ✓' : 'تمت إضافة المدرسة بنجاح ✓', r.school.name);
+          draw();
+        };
+      });
+    };
+
+    $('#sch-q', el).oninput = e => { q = e.target.value; draw(); };
+    $('#sch-add', el).onclick = () => schoolModal();
+    el.addEventListener('click', e => {
+      const ed = e.target.closest('[data-edit-sch]');
+      if (ed) { e.stopPropagation(); const sc = db.schoolsList().find(x => x.id === ed.dataset.editSch); if (sc) schoolModal(sc); return; }
+      const dl = e.target.closest('[data-del-sch]');
+      if (dl) {
+        e.stopPropagation();
+        const sc = db.schoolsList().find(x => x.id === dl.dataset.delSch);
+        if (!sc) return;
+        modal('تأكيد حذف المدرسة', `<div style="display:flex;flex-direction:column;gap:12px">
+          <div>هل تريد حذف <b>${esc(sc.name)}</b> من قائمة المدارس المسجّلة؟</div>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>إلغاء</button><button type="button" class="btn danger-solid" id="ok-dsch">حذف المدرسة</button></div>
+        </div>`, (m, close) => {
+          $('#ok-dsch', m).onclick = () => { const r = db.deleteSchool(sc.id); close(); if (r.ok) { toast('تم حذف المدرسة', sc.name); draw(); } else toast(r.error, '', 'absent'); };
+        });
+        return;
+      }
+      const card = e.target.closest('[data-open-sch]');
+      if (card) {
+        const r = db.enterSchool(card.dataset.openSch);
+        if (r.ok) {
+          toast(`تم الدخول إلى ${r.school.name}`, 'تظهر الآن جميع تفاصيل وأقسام المدرسة');
+          location.hash = '#/dashboard';
+        }
+      }
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest?.('[data-open-sch]');
+        if (card) { e.preventDefault(); card.click(); }
+      }
+    });
+    draw();
+  }
+};
+
+export const views = { schools: schoolsView, staffAtt, exemptions: exemptionsView, promotion: promotionView, timetable: timetableView, ask: askView, inbox: inboxView, login, me, myatt, users, audit: auditView, dashboard, attendance, reports, posts: postsView, marks: marksView, students, student, classes, section, devices, school: settings, teacher, parent, notes };
 
 // Full screen for protected videos keeps the watermark: the wrapper goes full screen, not the bare video.
 document.addEventListener('click', e => { const b = e.target.closest('.vfs'); if (!b) return; const w = b.closest('.vwrap'); if (document.fullscreenElement) document.exitFullscreen(); else w.requestFullscreen?.().catch(() => { }); });

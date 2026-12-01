@@ -6051,6 +6051,186 @@ label.field {
   flex: none;
 }
 
+/* ===== Admin Multi-School Apps Launcher (#/schools) ===== */
+.sch-hub-main {
+  min-height: 100vh;
+  background: var(--surface-100);
+  padding: 22px 24px 36px;
+}
+.sch-shell {
+  max-width: 1220px;
+  margin: 0 auto;
+}
+.sch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  background: #FFFFFF;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  padding: 14px 18px;
+  box-shadow: var(--app-glow);
+}
+.sch-brand {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.sch-top-acts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.sch-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  margin-top: 16px;
+}
+.sch-card {
+  background: #FFFFFF;
+  border: 1.5px solid var(--line);
+  border-radius: 20px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  cursor: pointer;
+  box-shadow: var(--app-glow);
+  transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+}
+.sch-card:hover {
+  transform: translateY(-3px);
+  border-color: var(--teal);
+  box-shadow: 0 14px 34px rgba(30, 43, 92, .13);
+}
+.sch-card.cur {
+  border-color: rgba(11, 127, 112, .52);
+}
+.sch-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.sch-app-icon {
+  width: 62px;
+  height: 62px;
+  border-radius: 18px;
+  flex: none;
+  background: linear-gradient(145deg, color-mix(in srgb, var(--sc, #1E2B5C) 82%, #ffffff) 0%, var(--sc, #1E2B5C) 60%, color-mix(in srgb, var(--sc, #1E2B5C) 72%, #000000) 100%);
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 8px 18px rgba(17, 25, 54, .22), inset 0 1.5px 1px rgba(255, 255, 255, .38);
+}
+.sch-app-short {
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+  opacity: .95;
+}
+.sch-title {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand);
+  line-height: 1.3;
+}
+.sch-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  background: #F6F8FC;
+  border: 1px solid #E7ECF4;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+.sch-stats > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.sch-stats b {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--brand);
+  width: 100%;
+  text-align: right;
+}
+.sch-prog {
+  height: 7px;
+  border-radius: 99px;
+  background: #E9EEF6;
+  overflow: hidden;
+}
+.sch-prog i {
+  display: block;
+  height: 100%;
+  border-radius: 99px;
+  transition: width .3s ease;
+}
+.sch-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 6px;
+  border-top: 1px solid var(--line);
+}
+.sch-enter {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--teal-ink);
+}
+.sch-mini-acts {
+  display: flex;
+  gap: 6px;
+}
+.sch-colors {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+}
+.sch-cbtn {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  border: 2.5px solid transparent;
+  cursor: pointer;
+  transition: transform .12s ease;
+}
+.sch-cbtn.on {
+  border-color: var(--brand);
+  transform: scale(1.12);
+  box-shadow: 0 0 0 2px #fff inset;
+}
+@media (max-width: 900px) {
+  .sch-grid {
+    grid-template-columns: 1fr;
+  }
+  #sch-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+@media (max-width: 600px) {
+  .sch-hub-main {
+    padding: 14px 12px 28px;
+  }
+  .sch-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 </style>
 </head>
 <body>
@@ -6649,6 +6829,44 @@ const db = (() => {
 const REQUIRE_TOTP_ON_LOGIN = false;
 
 const KEY = 'hader-demo-v5';
+const SCHOOLS_KEY = 'hader-schools-v1';
+const ACTIVE_SCH_KEY = 'hader-active-school-v1';
+const DEFAULT_SCHOOLS = [
+  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3 } },
+  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 82, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3 } },
+  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 68, sections: 6, grades: 5, rate: 94, devOn: 2, devAll: 2 } },
+  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 74, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2 } },
+];
+let activeSchoolId = storage.get(ACTIVE_SCH_KEY) || 'sch_noor';
+const schoolKey = id => (!id || id === 'sch_noor') ? KEY : `${KEY}_${id}`;
+function loadSchoolsReg() {
+  const list = storage.get(SCHOOLS_KEY);
+  if (Array.isArray(list) && list.length) return list;
+  const initList = DEFAULT_SCHOOLS.map(x => ({ ...x, stats: { ...x.stats } }));
+  storage.set(SCHOOLS_KEY, initList);
+  return initList;
+}
+function saveSchoolsReg(list) { storage.set(SCHOOLS_KEY, list); }
+function syncActiveSchoolMeta() {
+  if (!S) return;
+  try {
+    const list = loadSchoolsReg();
+    const rec = list.find(x => x.id === activeSchoolId);
+    if (!rec) return;
+    const sum = summary(S.students, S.holiday ? days()[1] : days()[0]);
+    const devs = S.devices || [];
+    rec.name = S.settings?.schoolName || rec.name;
+    rec.stats = {
+      students: (S.students || []).length,
+      sections: (S.sections || []).length,
+      grades: (S.grades || []).length,
+      rate: sum.rate,
+      devOn: devs.filter(d => d.online).length,
+      devAll: devs.length,
+    };
+    saveSchoolsReg(list);
+  } catch { }
+}
 // Which device holds each account. On the server this is the session table; in the demo every
 // browser tab counts as its own device, so open a second tab to watch the first one get signed out.
 const ACTIVE_KEY = 'hader-active';
@@ -6667,7 +6885,7 @@ let tickTimer = null;
 
 const subscribe = fn => { listeners.add(fn); return () => listeners.delete(fn); };
 const emit = what => { save(); listeners.forEach(fn => fn(what)); };
-const save = () => storage.set(KEY, S);
+const save = () => { storage.set(schoolKey(activeSchoolId), S); syncActiveSchoolMeta(); };
 
 /* ---------------- clock ----------------
    Default: the real time of the device (Baghdad time for users in Iraq).
@@ -7032,32 +7250,169 @@ function seedPosts(today) {
   ];
 }
 
+function seedSchoolData(meta, mode = 'real') {
+  const data = seed(mode);
+  if (meta?.name) data.settings.schoolName = meta.name;
+  if (meta?.managerName && data.admins?.[0]) data.admins[0].name = meta.managerName;
+  const n = Number(meta?.seedN || 0);
+  if (n > 0) {
+    // Give each additional school distinct realistic section/student/device counts
+    const keepSecCount = n === 1 ? 7 : 6;
+    if (data.sections.length > keepSecCount) {
+      data.sections = data.sections.slice(0, keepSecCount);
+      const secIds = new Set(data.sections.map(s => s.id));
+      data.students = data.students.filter(s => secIds.has(s.sectionId));
+      const stuIds = new Set(data.students.map(s => s.id));
+      data.events = data.events.filter(e => stuIds.has(e.studentId));
+      data.plan = data.plan.filter(p => stuIds.has(p.studentId));
+    }
+    if (n >= 2 && data.devices.length > 2) data.devices = data.devices.slice(0, 2);
+  }
+  return data;
+}
+function ensureSchoolBoot(data, saved) {
+  data.seen = data.seen || {};
+  data.holidays = data.holidays || [];
+  data.chats = data.chats || {}; data.tickets = data.tickets || [];
+  if (!data.marks) { S = data; data.marks = seedMarks(); data.markReads = {}; }
+  if (!data.creds) data.creds = saved?.creds || seedCreds();
+  if (!data.totp) data.totp = saved?.totp || {};
+  if (data.creds['07700000000'] && data.creds['07700000000'].hash === hashPw('hader2026')) {
+    data.creds['07700000000'].hash = '4of9nz';
+  }
+  if (data.settings?.protect && !data.settings.protect._wmOpt) {
+    data.settings.protect.watermark = false;
+    data.settings.protect._wmOpt = true;
+  }
+  if (!data.teacherEvents) data.teacherEvents = [];
+  if (!data.teacherExcuses) data.teacherExcuses = [];
+  if (!data.exemptions) data.exemptions = [];
+  data.clock.real = Date.now();
+  return data;
+}
+
+function schoolsList() {
+  const list = loadSchoolsReg();
+  return list.map(sc => {
+    if (sc.id === activeSchoolId && S) {
+      const sum = summary(S.students, S.holiday ? days()[1] : days()[0]);
+      const devs = S.devices || [];
+      return {
+        ...sc,
+        name: S.settings?.schoolName || sc.name,
+        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length },
+      };
+    }
+    return sc;
+  });
+}
+function activeSchool() {
+  const list = schoolsList();
+  return list.find(x => x.id === activeSchoolId) || list[0];
+}
+function enterSchool(id) {
+  const list = loadSchoolsReg();
+  const meta = list.find(x => x.id === id);
+  if (!meta) return { ok: false, error: 'المدرسة غير موجودة.' };
+  if (S) save();
+  const keepOwnerCred = S?.creds?.['07700000000'];
+  const keepOwnerTotp = S?.totp?.['07700000000'];
+  const keepMode = S?.clock?.mode === 'demo' ? 'demo' : 'real';
+  activeSchoolId = meta.id;
+  storage.set(ACTIVE_SCH_KEY, activeSchoolId);
+  const saved = storage.get(schoolKey(activeSchoolId));
+  const todayKey = dayKey(new Date());
+  const next = saved && saved.v === 5 && saved.day === todayKey ? saved : seedSchoolData(meta, keepMode);
+  S = ensureSchoolBoot(next, saved);
+  if (keepOwnerCred) S.creds['07700000000'] = keepOwnerCred;
+  if (keepOwnerTotp) S.totp['07700000000'] = keepOwnerTotp;
+  IDX = null;
+  pruneExpiredProofs(Date.now());
+  tick(true);
+  save();
+  emit('school');
+  return { ok: true, school: activeSchool() };
+}
+function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C' }) {
+  name = String(name || '').trim();
+  if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
+  const list = loadSchoolsReg();
+  const id = 'sch_' + Date.now().toString(36);
+  const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
+  const short = (words[0] || name).slice(0, 8);
+  const rec = {
+    id, name, short,
+    city: String(city || '').trim() || 'العراق',
+    stage: String(stage || '').trim() || 'متوسطة وإعدادية',
+    managerName: String(managerName || '').trim() || 'إدارة المدرسة',
+    color: color || '#1E2B5C',
+    active: true,
+    seedN: list.length,
+    stats: { students: 68, sections: 6, grades: 5, rate: 95, devOn: 2, devAll: 2 },
+  };
+  list.push(rec);
+  saveSchoolsReg(list);
+  // Seed initial school store cleanly so its stats are real right away
+  const prevS = S, prevId = activeSchoolId;
+  const fresh = seedSchoolData(rec, 'real');
+  S = fresh;
+  ensureSchoolBoot(fresh, null);
+  const sum = summary(fresh.students, fresh.holiday ? days()[1] : days()[0]);
+  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length };
+  storage.set(schoolKey(id), fresh);
+  S = prevS; activeSchoolId = prevId; IDX = null;
+  saveSchoolsReg(list);
+  emit('school');
+  return { ok: true, school: rec };
+}
+function updateSchoolMeta(id, { name, city, stage, managerName, color, active }) {
+  const list = loadSchoolsReg();
+  const rec = list.find(x => x.id === id);
+  if (!rec) return { ok: false, error: 'المدرسة غير موجودة.' };
+  name = String(name || '').trim();
+  if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
+  rec.name = name;
+  const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
+  rec.short = (words[0] || name).slice(0, 8);
+  if (city !== undefined) rec.city = String(city).trim() || 'العراق';
+  if (stage !== undefined) rec.stage = String(stage).trim() || 'متوسطة وإعدادية';
+  if (managerName !== undefined) rec.managerName = String(managerName).trim() || 'إدارة المدرسة';
+  if (color) rec.color = color;
+  if (typeof active === 'boolean') rec.active = active;
+  saveSchoolsReg(list);
+  if (id === activeSchoolId && S?.settings) {
+    S.settings.schoolName = rec.name;
+    save();
+  }
+  emit('school');
+  return { ok: true, school: rec };
+}
+function deleteSchool(id) {
+  const list = loadSchoolsReg();
+  if (list.length <= 1) return { ok: false, error: 'لا يمكن حذف آخر مدرسة في المنصة.' };
+  const next = list.filter(x => x.id !== id);
+  if (next.length === list.length) return { ok: false, error: 'المدرسة غير موجودة.' };
+  saveSchoolsReg(next);
+  storage.del(schoolKey(id));
+  if (activeSchoolId === id) {
+    enterSchool(next[0].id);
+  } else {
+    emit('school');
+  }
+  return { ok: true };
+}
+
 /* ---------------- lifecycle ---------------- */
 function init() {
-  const saved = storage.get(KEY);
+  const list = loadSchoolsReg();
+  if (!list.some(x => x.id === activeSchoolId)) activeSchoolId = list[0].id;
+  const meta = list.find(x => x.id === activeSchoolId);
+  const saved = storage.get(schoolKey(activeSchoolId));
   const todayKey = dayKey(new Date());
-  S = saved && saved.v === 5 && saved.day === todayKey ? saved : seed(saved?.clock?.mode === 'demo' ? 'demo' : 'real');
-  S.seen = S.seen || {};
-  S.holidays = S.holidays || [];
-  S.chats = S.chats || {}; S.tickets = S.tickets || [];
-  if (!S.marks) { S.marks = seedMarks(); S.markReads = {}; }
-  if (!S.creds) S.creds = saved?.creds || seedCreds(); // generated logins survive a new demo day
-  if (!S.totp) S.totp = saved?.totp || {};
-  // Migrate owner/admin credential from old demo password to the new private password automatically
-  if (S.creds['07700000000'] && S.creds['07700000000'].hash === hashPw('hader2026')) {
-    S.creds['07700000000'].hash = '4of9nz';
-    save();
-  }
-  // Ensure watermark defaults to optional (off) unless administration explicitly toggled it
-  if (S.settings?.protect && !S.settings.protect._wmOpt) {
-    S.settings.protect.watermark = false;
-    S.settings.protect._wmOpt = true;
-    save();
-  }
-  if (!S.teacherEvents) S.teacherEvents = [];
-  if (!S.teacherExcuses) S.teacherExcuses = [];
-  if (!S.exemptions) S.exemptions = [];
-  S.clock.real = Date.now(); // resume from where the page was closed
+  const booted = saved && saved.v === 5 && saved.day === todayKey ? saved : seedSchoolData(meta, saved?.clock?.mode === 'demo' ? 'demo' : 'real');
+  S = booted;
+  ensureSchoolBoot(S, saved);
+  save();
   pruneExpiredProofs(Date.now());
   tick(true);
   clearInterval(tickTimer);
@@ -8988,7 +9343,7 @@ function saveAccount({ phone, name, admin, teacher, subject, sections: secs, dis
   return { ok: true };
 }
 
-return { REQUIRE_TOTP_ON_LOGIN, subscribe, now, clock, setSpeed, setPaused, resetDemo, setMode, holidays, holidayOn, getHoliday, offDay, isHoliday, holidayName, broadcastHolidayNotification, publishHolidayAnnouncement, publishHoliday, addHoliday, editHoliday, addHolidayRange, removeHoliday, init, settings, protection, setProtection, grades, sections, section, grade, students, student, guardian, devices, device, teachers, SECTION_LETTERS, nextSectionName, gradeByName, ensureGrade, addSection, updateSection, deleteSection, sectionLabel, sectionShort, first, days, STATUS, statusOf, summary, recentEvents, absentStreak, PROOF_RETENTION_DAYS, pruneExpiredProofs, attachEventProof, proofStorageStats, eventById, evidenceOf, markManual, addExcuse, teacherEvents, teacherExcuses, teacherStatusOf, teacherSummary, getExemption, isExempt, exemptions, addExemption, updateExemption, deleteExemption, toggleExemption, teacherMarkManual, teacherAddExcuse, simulateTeacherScan, teacherMonthReport, recentTeacherEvents, PUSH, addDevice, firstHandshake, removeDevice, updateDevice, setDeviceOnline, simulateScan, checkStudent, sectionByText, importStudents, addStudent, updateStudent, deleteStudent, captureFace, photoOf, photosOf, search, notes, unread, readAll, setActor, audit, rolesFor, requestCode, safeCompare, verifyCode, resetLogins, isStaff, credOf, generateCreds, checkNewPassword, passwordStrength, setOwnPassword, changeOwnPassword, requestReset, loginWithPassword, totpStatus, beginTotpSetup, confirmTotpSetup, disableTotp, resetUserTotp, verifyLoginTotp, session, setActiveRole, logout, sessionValid, kickOut, takeKicked, childrenOf, teacher, excuseOf, updateSettings, monthReport, POST_TYPES, posts, canManagePost, updatePost, deletePost, isRead, markRead, unreadPosts, newPosts, markSeen, markReadMany, unreadForStudent, readersOf, addPost, EXAM_TYPES, marks, markSheet, sheetStats, isMarkRead, newMarks, readAllMarks, addMarks, publishMarks, publishGradeMarks, quickPublishGradeExam, addStudentScore, deleteSheet, canEditSheet, editMark, markHistory, WEEK, weekDays, updateWeekDay, resetWeekDays, SUBJECTS, periods, periodName, updatePeriod, resetPeriods, ttOf, ttDiff, ttPending, ttCanEdit, ttSet, ttRevert, ttPublish, ttPublished, ttNew, ttMarkSeen, ttToday, promoRules, setPromoRules, nextGradeOf, sectionSubjects, subjectResult, promotionOf, PROMO_STATUS, setStudentPromoStatus, studentPromoOverride, promotionBoard, runPromotion, promotions, undoPromotion, chatOf, chatPush, studentFacts, schoolFacts, ruleAnswer, escalate, tickets, openTickets, replyTicket, chatUnread, markChatSeen, closeTicket, accounts, TEACHER_PERMS, syncTeacherScopes, teacherPerms, teacherCan, teacherScopeText, saveAccount };
+return { REQUIRE_TOTP_ON_LOGIN, subscribe, now, clock, setSpeed, setPaused, resetDemo, setMode, holidays, holidayOn, getHoliday, offDay, isHoliday, holidayName, broadcastHolidayNotification, publishHolidayAnnouncement, publishHoliday, addHoliday, editHoliday, addHolidayRange, removeHoliday, schoolsList, activeSchool, enterSchool, addSchool, updateSchoolMeta, deleteSchool, init, settings, protection, setProtection, grades, sections, section, grade, students, student, guardian, devices, device, teachers, SECTION_LETTERS, nextSectionName, gradeByName, ensureGrade, addSection, updateSection, deleteSection, sectionLabel, sectionShort, first, days, STATUS, statusOf, summary, recentEvents, absentStreak, PROOF_RETENTION_DAYS, pruneExpiredProofs, attachEventProof, proofStorageStats, eventById, evidenceOf, markManual, addExcuse, teacherEvents, teacherExcuses, teacherStatusOf, teacherSummary, getExemption, isExempt, exemptions, addExemption, updateExemption, deleteExemption, toggleExemption, teacherMarkManual, teacherAddExcuse, simulateTeacherScan, teacherMonthReport, recentTeacherEvents, PUSH, addDevice, firstHandshake, removeDevice, updateDevice, setDeviceOnline, simulateScan, checkStudent, sectionByText, importStudents, addStudent, updateStudent, deleteStudent, captureFace, photoOf, photosOf, search, notes, unread, readAll, setActor, audit, rolesFor, requestCode, safeCompare, verifyCode, resetLogins, isStaff, credOf, generateCreds, checkNewPassword, passwordStrength, setOwnPassword, changeOwnPassword, requestReset, loginWithPassword, totpStatus, beginTotpSetup, confirmTotpSetup, disableTotp, resetUserTotp, verifyLoginTotp, session, setActiveRole, logout, sessionValid, kickOut, takeKicked, childrenOf, teacher, excuseOf, updateSettings, monthReport, POST_TYPES, posts, canManagePost, updatePost, deletePost, isRead, markRead, unreadPosts, newPosts, markSeen, markReadMany, unreadForStudent, readersOf, addPost, EXAM_TYPES, marks, markSheet, sheetStats, isMarkRead, newMarks, readAllMarks, addMarks, publishMarks, publishGradeMarks, quickPublishGradeExam, addStudentScore, deleteSheet, canEditSheet, editMark, markHistory, WEEK, weekDays, updateWeekDay, resetWeekDays, SUBJECTS, periods, periodName, updatePeriod, resetPeriods, ttOf, ttDiff, ttPending, ttCanEdit, ttSet, ttRevert, ttPublish, ttPublished, ttNew, ttMarkSeen, ttToday, promoRules, setPromoRules, nextGradeOf, sectionSubjects, subjectResult, promotionOf, PROMO_STATUS, setStudentPromoStatus, studentPromoOverride, promotionBoard, runPromotion, promotions, undoPromotion, chatOf, chatPush, studentFacts, schoolFacts, ruleAnswer, escalate, tickets, openTickets, replyTicket, chatUnread, markChatSeen, closeTicket, accounts, TEACHER_PERMS, syncTeacherScopes, teacherPerms, teacherCan, teacherScopeText, saveAccount };
 })();
 
 
@@ -14202,7 +14557,172 @@ function deleteExemptionModal(ex, onDone) {
   });
 }
 
-const views = { staffAtt, exemptions: exemptionsView, promotion: promotionView, timetable: timetableView, ask: askView, inbox: inboxView, login, me, myatt, users, audit: auditView, dashboard, attendance, reports, posts: postsView, marks: marksView, students, student, classes, section, devices, school: settings, teacher, parent, notes };
+/* ============ ADMIN SCHOOLS APPS HUB (تطبيقات المدارس للأدمن) ============ */
+const SCH_COLORS = ['#1E2B5C', '#0B7F70', '#6A5A9E', '#C47F17', '#2563EB', '#BE185D', '#0F766E', '#B45309'];
+const schoolsView = {
+  render(el) {
+    let q = '';
+    const c = ctx();
+    el.innerHTML = `
+      <div class="sch-shell">
+        <header class="sch-top">
+          <div class="sch-brand">
+            ${logo(46)}
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+                <h1 style="margin:0;font-size:21px;font-weight:800;color:var(--brand)">مدارس منصة «حاضر»</h1>
+                <span class="pill p-present">لوحة الأدمن الرئيسي</span>
+              </div>
+              <div class="muted small">اضغط على تطبيق أي مدرسة للدخول إلى لوحتها وتفاصيلها الكاملة</div>
+            </div>
+          </div>
+          <div class="sch-top-acts">
+            <button type="button" class="btn pr" id="sch-add">${icon('plus', 17)}إضافة مدرسة</button>
+            <button type="button" class="btn danger" data-logout>${icon('logout', 16)}تسجيل الخروج</button>
+          </div>
+        </header>
+        <div id="sch-kpis" class="grid kpis" style="grid-template-columns:repeat(4,minmax(0,1fr));margin-top:16px"></div>
+        <div class="card" style="margin-top:14px;padding:12px 14px;display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+          <label class="field" style="flex:1;min-width:220px;margin:0">
+            <input class="input" id="sch-q" placeholder="ابحث عن مدرسة بالاسم، المحافظة، المرحلة، أو اسم المدير..." autocomplete="off">
+          </label>
+          <span class="muted small" id="sch-cnt"></span>
+        </div>
+        <div class="sch-grid" id="sch-grid"></div>
+      </div>`;
+
+    const draw = () => {
+      const all = db.schoolsList();
+      const totStu = all.reduce((a, s) => a + (s.stats?.students || 0), 0);
+      const avgRate = all.length ? Math.round(all.reduce((a, s) => a + (s.stats?.rate || 0), 0) / all.length) : 0;
+      const devOn = all.reduce((a, s) => a + (s.stats?.devOn || 0), 0);
+      const devAll = all.reduce((a, s) => a + (s.stats?.devAll || 0), 0);
+
+      $('#sch-kpis', el).innerHTML = `
+        ${kpi('grid', '', 'إجمالي المدارس', all.length, `${all.filter(x => x.active !== false).length} مدرسة فعّالة`, '')}
+        ${kpi('users', 't', 'إجمالي الطلاب بالمنصة', totStu, `موزعين على ${all.reduce((a, s) => a + (s.stats?.sections || 0), 0)} شعبة`, '')}
+        ${kpi('check', 't', 'متوسط الحضور العام', avgRate + '%', 'معدل جميع المدارس اليوم', '')}
+        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : 'يوجد جهاز منقطع', `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
+
+      const nq = norm(q);
+      const list = all.filter(s => !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq));
+      $('#sch-cnt', el).textContent = `عرض ${list.length} من ${all.length} مدرسة`;
+      const curId = db.activeSchool()?.id;
+
+      $('#sch-grid', el).innerHTML = list.length ? list.map(s => {
+        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0 };
+        const col = s.color || '#1E2B5C';
+        const badgeTxt = esc((s.short || s.name).slice(0, 6));
+        return `<article class="sch-card ${s.id === curId ? 'cur' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
+          <div class="sch-card-head">
+            <div class="sch-app-icon" style="--sc:${col}">
+              <span class="sch-app-glyph">${icon('home', 22)}</span>
+              <span class="sch-app-short">${badgeTxt}</span>
+            </div>
+            <div style="flex:1;min-width:0">
+              <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                <b class="sch-title">${esc(s.name)}</b>
+              </div>
+              <div class="muted small" style="margin-top:2px">${esc(s.city)} · ${esc(s.stage)}</div>
+              <div class="muted small" style="margin-top:2px">الإدارة: <b style="color:var(--ink)">${esc(s.managerName || 'إدارة المدرسة')}</b></div>
+            </div>
+            <span class="pill ${s.active === false ? 'p-absent' : 'p-present'}">${s.active === false ? 'متوقفة' : 'فعّالة'}</span>
+          </div>
+
+          <div class="sch-stats">
+            <div><span class="muted small">الطلاب</span><b class="num">${st.students}</b></div>
+            <div><span class="muted small">الشعب</span><b class="num">${st.sections}</b></div>
+            <div><span class="muted small">الحضور</span><b class="num" style="color:var(--teal-ink)">${st.rate}%</b></div>
+            <div><span class="muted small">الأجهزة</span><b class="num">${st.devOn}/${st.devAll}</b></div>
+          </div>
+          <div class="sch-prog"><i style="width:${Math.max(4, Math.min(100, st.rate))}%;background:${col}"></i></div>
+
+          <div class="sch-foot">
+            <span class="sch-enter">دخول لوحة المدرسة ${icon('back', 14)}</span>
+            <div class="sch-mini-acts">
+              <button type="button" class="btn sm" data-edit-sch="${esc(s.id)}" title="تعديل بيانات المدرسة" aria-label="تعديل">${icon('gear', 13)}تعديل</button>
+              ${all.length > 1 ? `<button type="button" class="btn sm danger" data-del-sch="${esc(s.id)}" title="حذف المدرسة" aria-label="حذف">${icon('x', 13)}</button>` : ''}
+            </div>
+          </div>
+        </article>`;
+      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة للبحث «${esc(q)}»</div>`;
+    };
+
+    const schoolModal = (existing = null) => {
+      let pickedColor = existing?.color || SCH_COLORS[0];
+      modal(existing ? 'تعديل بيانات المدرسة' : 'إضافة مدرسة جديدة إلى المنصة', `
+        <form id="sch-f" style="display:flex;flex-direction:column;gap:12px" novalidate>
+          <label class="field">اسم المدرسة<input class="input" name="name" required placeholder="مثال: ثانوية المنصور الأهلية" value="${esc(existing?.name || '')}"></label>
+          <div class="grid g2" style="gap:10px">
+            <label class="field">المحافظة / المنطقة<input class="input" name="city" placeholder="مثال: بغداد · الكرخ" value="${esc(existing?.city || '')}"></label>
+            <label class="field">المرحلة الدراسية<input class="input" name="stage" placeholder="متوسطة وإعدادية" value="${esc(existing?.stage || 'متوسطة وإعدادية')}"></label>
+          </div>
+          <label class="field">اسم مدير المدرسة<input class="input" name="managerName" placeholder="مثال: أ. محمد علي" value="${esc(existing?.managerName || '')}"></label>
+          <div class="field">لون تطبيق المدرسة
+            <div class="sch-colors" id="sch-cols">${SCH_COLORS.map(col => `<button type="button" class="sch-cbtn ${col === pickedColor ? 'on' : ''}" data-scol="${col}" style="background:${col}" aria-label="${col}"></button>`).join('')}</div>
+          </div>
+          <div id="sch-err" class="small" style="color:var(--red-ink);font-weight:700;display:none"></div>
+          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
+            <button type="button" class="btn" data-close>إلغاء</button>
+            <button type="submit" class="btn pr">${icon('check', 16)}${existing ? 'حفظ التعديلات' : 'إنشاء تطبيق المدرسة'}</button>
+          </div>
+        </form>`, (m, close) => {
+        $('#sch-cols', m).onclick = e => {
+          const b = e.target.closest('[data-scol]'); if (!b) return;
+          pickedColor = b.dataset.scol;
+          $$('.sch-cbtn', m).forEach(x => x.classList.toggle('on', x === b));
+        };
+        $('#sch-f', m).onsubmit = e => {
+          e.preventDefault();
+          const f = new FormData(e.target);
+          const payload = { name: f.get('name'), city: f.get('city'), stage: f.get('stage'), managerName: f.get('managerName'), color: pickedColor };
+          const r = existing ? db.updateSchoolMeta(existing.id, payload) : db.addSchool(payload);
+          if (!r.ok) { const er = $('#sch-err', m); er.textContent = r.error; er.style.display = 'block'; return; }
+          close();
+          toast(existing ? 'تم تحديث بيانات المدرسة ✓' : 'تمت إضافة المدرسة بنجاح ✓', r.school.name);
+          draw();
+        };
+      });
+    };
+
+    $('#sch-q', el).oninput = e => { q = e.target.value; draw(); };
+    $('#sch-add', el).onclick = () => schoolModal();
+    el.addEventListener('click', e => {
+      const ed = e.target.closest('[data-edit-sch]');
+      if (ed) { e.stopPropagation(); const sc = db.schoolsList().find(x => x.id === ed.dataset.editSch); if (sc) schoolModal(sc); return; }
+      const dl = e.target.closest('[data-del-sch]');
+      if (dl) {
+        e.stopPropagation();
+        const sc = db.schoolsList().find(x => x.id === dl.dataset.delSch);
+        if (!sc) return;
+        modal('تأكيد حذف المدرسة', `<div style="display:flex;flex-direction:column;gap:12px">
+          <div>هل تريد حذف <b>${esc(sc.name)}</b> من قائمة المدارس المسجّلة؟</div>
+          <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn" data-close>إلغاء</button><button type="button" class="btn danger-solid" id="ok-dsch">حذف المدرسة</button></div>
+        </div>`, (m, close) => {
+          $('#ok-dsch', m).onclick = () => { const r = db.deleteSchool(sc.id); close(); if (r.ok) { toast('تم حذف المدرسة', sc.name); draw(); } else toast(r.error, '', 'absent'); };
+        });
+        return;
+      }
+      const card = e.target.closest('[data-open-sch]');
+      if (card) {
+        const r = db.enterSchool(card.dataset.openSch);
+        if (r.ok) {
+          toast(`تم الدخول إلى ${r.school.name}`, 'تظهر الآن جميع تفاصيل وأقسام المدرسة');
+          location.hash = '#/dashboard';
+        }
+      }
+    });
+    el.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        const card = e.target.closest?.('[data-open-sch]');
+        if (card) { e.preventDefault(); card.click(); }
+      }
+    });
+    draw();
+  }
+};
+
+const views = { schools: schoolsView, staffAtt, exemptions: exemptionsView, promotion: promotionView, timetable: timetableView, ask: askView, inbox: inboxView, login, me, myatt, users, audit: auditView, dashboard, attendance, reports, posts: postsView, marks: marksView, students, student, classes, section, devices, school: settings, teacher, parent, notes };
 
 // Full screen for protected videos keeps the watermark: the wrapper goes full screen, not the bare video.
 document.addEventListener('click', e => { const b = e.target.closest('.vfs'); if (!b) return; const w = b.closest('.vwrap'); if (document.fullscreenElement) document.exitFullscreen(); else w.requestFullscreen?.().catch(() => { }); });
@@ -14349,27 +14869,28 @@ function modal(title, html, onMount) {
 }
 
 /* ---------- navigation per role ---------- */
+const SCHOOL_ADMIN_NAV = [
+  ['dashboard', 'الرئيسية', 'home'],
+  ['attendance', 'حضور الطلاب', 'check'],
+  ['students', 'الطلاب', 'child'],
+  ['classes', 'الصفوف والشعب', 'grid'],
+  ['reports', 'التقارير', 'report'],
+  ['staffAtt', 'حضور الكادر', 'users'],
+  ['exemptions', 'استثناءات البصمة', 'shield'],
+  ['devices', 'أجهزة البصمة', 'device'],
+  ['timetable', 'الجدول', 'calendar'],
+  ['posts', 'الواجبات والنشر', 'book'],
+  ['marks', 'الدرجات', 'grade'],
+  ['promotion', 'ترحيل الطلبة', 'up'],
+  ['inbox', 'رسائل أولياء الأمور', 'chat'],
+  ['users', 'المستخدمون', 'users'],
+  ['audit', 'سجل العمليات', 'report'],
+  ['school', 'الإعدادات', 'gear'],
+  ['update', 'تحديث التطبيق', 'download']
+];
 const NAV = {
-  owner: [
-    ['dashboard', 'الرئيسية', 'home'],
-    ['attendance', 'حضور الطلاب', 'check'],
-    ['students', 'الطلاب', 'child'],
-    ['classes', 'الصفوف والشعب', 'grid'],
-    ['reports', 'التقارير', 'report'],
-    ['staffAtt', 'حضور الكادر', 'users'],
-    ['exemptions', 'استثناءات البصمة', 'shield'],
-    ['devices', 'أجهزة البصمة', 'device'],
-    ['timetable', 'الجدول', 'calendar'],
-    ['posts', 'الواجبات والنشر', 'book'],
-    ['marks', 'الدرجات', 'grade'],
-    ['promotion', 'ترحيل الطلبة', 'up'],
-    ['inbox', 'رسائل أولياء الأمور', 'chat'],
-    ['users', 'المستخدمون', 'users'],
-    ['audit', 'سجل العمليات', 'report'],
-    ['school', 'الإعدادات', 'gear'],
-    ['update', 'تحديث التطبيق', 'download']
-  ],
-  admin: null, // same level as the platform admin: one runs the system, the other runs the school
+  owner: [['schools', 'كل المدارس', 'grid'], ...SCHOOL_ADMIN_NAV],
+  admin: SCHOOL_ADMIN_NAV,
   teacher: [
     ['teacher', 'اليوم', 'home'],
     ['attendance', 'حضور الطلاب', 'check'],
@@ -14388,11 +14909,11 @@ const NAV = {
   parent: [['parent', 'أولادي', 'child'], ['posts', 'المنشورات', 'book'], ['timetable', 'الجدول', 'calendar'], ['marks', 'الدرجات', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
   student: [['me', 'اليوم', 'home'], ['timetable', 'جدولي', 'calendar'], ['posts', 'واجباتي', 'book'], ['marks', 'درجاتي', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['myatt', 'حضوري', 'check'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
 };
-NAV.admin = NAV.owner;
 // A teacher sees only the sections the school gave them permission for.
 const NAV_PERM = { inbox: 'inbox', reports: 'reports', promotion: 'reports', exemptions: 'exemptions' };
 function navFor(c) { const items = NAV[c.role]; if (c.role !== 'teacher') return items; const tid = c.roleInfo.teacherId; return items.filter(([id]) => !NAV_PERM[id] || db.teacherCan(tid, NAV_PERM[id])); }
 const SIDE_GROUPS = [
+  ['إدارة المنصة', ['schools']],
   ['المتابعة اليومية', ['dashboard', 'teacher', 'parent', 'me']],
   ['حضور الطلاب', ['attendance', 'students', 'classes', 'reports', 'myatt']],
   ['دوام الكادر', ['staffAtt']],
@@ -14403,7 +14924,7 @@ const SIDE_GROUPS = [
 ];
 // Phone: four main sections in the bottom bar, everything else in «المزيد» (a sheet that slides up).
 const PRIMARY = { owner: ['dashboard', 'attendance', 'posts', 'inbox'], admin: ['dashboard', 'attendance', 'posts', 'inbox'], teacher: ['teacher', 'attendance', 'posts', 'marks'], parent: ['parent', 'posts', 'marks', 'ask'], student: ['me', 'timetable', 'posts', 'marks'] };
-const TILE = { staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
+const TILE = { schools: '#1E2B5C', staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
 function mobileNav(c, name, items, groups, other, cred, link) {
   const prim = PRIMARY[c.role].map(id => items.find(it => it[0] === id)).filter(Boolean);
   const rest = items.filter(it => !prim.includes(it));
@@ -14431,7 +14952,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-more-close]') || e.target.closest('.mtile') || e.target.closest('.macts button')) toggleMore(false);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMore(false); });
-const HOME = { owner: 'dashboard', admin: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
+const HOME = { owner: 'schools', admin: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
 
 function ctx() {
   const s = db.session(); if (!s) return null;
@@ -15074,7 +15595,20 @@ function route() {
   const here = `#/${name}${arg ? '/' + arg : ''}`;
   if (navStack[navStack.length - 1] !== here) { if (navStack[navStack.length - 2] === here) navStack.pop(); else navStack.push(here); if (navStack.length > 30) navStack.shift(); }
 
-  const curRoleKey = `${c.phone}_${c.rid || c.role}`;
+  if (name === 'schools') {
+    activeRoleKey = 'schools_hub';
+    app.innerHTML = `<main class="main sch-hub-main" id="main"></main>`;
+    const main = $('#main');
+    current = { name, arg, view: views[name], el: main };
+    views[name].render(main, arg);
+    injectNotifBanner(main);
+    syncNotifUI();
+    applyProtection();
+    window.scrollTo(0, 0);
+    return;
+  }
+
+  const curRoleKey = `${c.phone}_${c.rid || c.role}_${db.activeSchool?.()?.id || ''}`;
   const shellNeeded = !$('.app') || !$('#main') || !$('.side .nav') || activeRoleKey !== curRoleKey;
 
   if (shellNeeded) {
