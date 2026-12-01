@@ -2774,9 +2774,10 @@ const users = {
     this.update(el);
   },
   update(el) {
-    const all = db.accounts();
+    const all = db.accounts().filter(a => !a.owner);
     const counts = {}; all.forEach(a => a.roles.forEach(r => counts[r.role] = (counts[r.role] || 0) + 1));
-    $('#ur', el).innerHTML = [['', 'الكل', all.length], ...Object.entries(ROLE_LABEL).map(([k, l]) => [k, l, counts[k] || 0])].map(([k, l, n]) => `<button data-ur="${k}" aria-pressed="${usr.role === k}">${l} <span class="num">${n}</span></button>`).join('');
+    if (usr.role === 'owner') usr.role = '';
+    $('#ur', el).innerHTML = [['', 'الكل', all.length], ...Object.entries(ROLE_LABEL).filter(([k]) => k !== 'owner').map(([k, l]) => [k, l, counts[k] || 0])].map(([k, l, n]) => `<button data-ur="${k}" aria-pressed="${usr.role === k}">${l} <span class="num">${n}</span></button>`).join('');
     const q = usr.q.trim(); const d = q.replace(/\D/g, '');
     const list = all.filter(a => (!usr.role || a.roles.some(r => r.role === usr.role)) && (!q || a.roles.some(r => r.name.includes(q)) || (d && a.phone.includes(d))));
     const meIsOwner = ctx()?.role === 'owner';

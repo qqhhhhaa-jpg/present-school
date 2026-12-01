@@ -570,7 +570,7 @@ function bindSearch(root) {
         });
 
       } else if (secName === 'users') {
-        const accounts = db.accounts ? db.accounts() : [];
+        const accounts = db.accounts ? db.accounts().filter(a => !a.owner) : [];
         const matched = accounts.filter(a => a.roles.some(r => norm(r.name || '').includes(nq)) || (a.phone && a.phone.includes(q)) || (() => { const cr = db.credOf(a.phone); return cr && norm(cr.username || '').includes(nq); })());
         items = matched.map(a => {
           const cr = db.credOf(a.phone);
