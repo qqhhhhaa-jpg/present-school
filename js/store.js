@@ -667,7 +667,7 @@ export function summary(list = S.students, day = S.today) {
 
 export function recentEvents(n = 10, filter = () => true) {
   const k = S.day;
-  return S.events.filter(e => dayKey(new Date(e.ts)) === k && filter(e)).sort((a, b) => b.ts - a.ts || b.id - a.id).slice(0, n);
+  return S.events.filter(e => dayKey(new Date(e.ts)) === k && !!student(e.studentId) && filter(e)).sort((a, b) => b.ts - a.ts || b.id - a.id).slice(0, n);
 }
 
 export function absentStreak(studentId) {
@@ -757,7 +757,7 @@ export function proofStorageStats() {
 
 export const eventById = id => S.events.find(e => String(e.id) === String(id));
 export function evidenceOf(ev) {
-  if (!ev) return null; const s = student(ev.studentId); const d = ev.deviceId ? device(ev.deviceId) : null;
+  if (!ev) return null; const s = student(ev.studentId) || (S.graduatedStore || []).find(x => x.id === ev.studentId) || null; const d = ev.deviceId ? device(ev.deviceId) : null;
   const h = [...String(ev.id) + ev.ts].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7);
   const manual = !ev.deviceId || String(ev.method).startsWith('يدوي');
   const kind = manual ? 'manual' : /إصبع/.test(ev.method) ? 'finger' : /بطاقة/.test(ev.method) ? 'card' : /كف/.test(ev.method) ? 'palm' : 'face';
