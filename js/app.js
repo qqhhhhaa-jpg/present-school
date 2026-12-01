@@ -107,7 +107,7 @@ function mobileNav(c, name, items, groups, other, cred, link) {
     <div class="mpanel" role="dialog" aria-label="كل الأقسام"><div class="mhandle" data-more-close></div>
       <div class="mme">${avatar(c.name)}<div style="flex:1;min-width:0"><b class="ell" style="display:block">${esc(c.name)}</b><span class="muted small">${esc(c.roleInfo.label.split(' · ')[0])}${cred && !cred.pending ? ` · <span class="num" dir="ltr">${esc(cred.username)}</span>` : ''}</span></div><button class="iconbtn" data-more-close aria-label="إغلاق">${icon('x', 18)}</button></div>
       ${sheetGroups}
-      <div class="macts">${other.map(r => `<button class="btn sm" data-role="${r.rid || r.role}">${icon('swap', 14)}التبديل إلى: ${esc(r.label.split(' · ')[0])}</button>`).join('')}<button class="btn sm" data-notif-req>${icon('bell', 14)}إشعارات الجهاز</button>${cred && !cred.pending ? `${db.REQUIRE_TOTP_ON_LOGIN ? `<button class="btn sm" data-totp>${icon('shield', 14)}Google Authenticator</button>` : ''}<button class="btn sm" data-chpw>${icon('key', 14)}تغيير الرمز</button>` : ''}<button class="btn sm" data-install ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'hidden' : ''}>${icon('download', 14)}ثبّت التطبيق</button><button class="btn sm danger" data-logout>${icon('logout', 14)}تسجيل الخروج</button></div>
+      <div class="macts">${other.map(r => `<button class="btn sm" data-role="${r.rid || r.role}">${icon('swap', 14)}التبديل إلى: ${esc(r.label.split(' · ')[0])}</button>`).join('')}${cred && !cred.pending ? `${db.REQUIRE_TOTP_ON_LOGIN ? `<button class="btn sm" data-totp>${icon('shield', 14)}Google Authenticator</button>` : ''}<button class="btn sm" data-chpw>${icon('key', 14)}تغيير الرمز</button>` : ''}<button class="btn sm danger" data-logout>${icon('logout', 14)}تسجيل الخروج</button></div>
     </div></div>`;
 }
 function toggleMore(open) {
@@ -167,8 +167,6 @@ function shell(c, name) {
     <div class="me">
       <div class="who">${avatar(c.name)}<div style="flex:1;min-width:0"><b class="ell">${esc(c.name)}</b><span class="ell">${esc(c.roleInfo.label.split(' · ')[0])}${cred && !cred.pending ? ` · <span class="num" dir="ltr">${esc(cred.username)}</span>` : ''}</span></div>${cred && !cred.pending ? `${db.REQUIRE_TOTP_ON_LOGIN ? `<button class="mebtn ${db.totpStatus(c.phone).enabled ? 'tfa-on' : ''}" data-totp title="Google Authenticator (2FA)" aria-label="Google Authenticator">${icon('shield', 17)}</button>` : ''}<button class="mebtn" data-chpw title="تغيير الرمز" aria-label="تغيير الرمز">${icon('key', 17)}</button>` : ''}</div>
       ${other.map(r => `<button class="sidebtn" data-role="${r.rid || r.role}">${icon('swap', 15)}التبديل إلى: ${esc(r.label.split(' · ')[0])}</button>`).join('')}
-      <button class="sidebtn" data-notif-req>${icon('bell', 15)}<span data-notif-lbl>تفعيل إشعارات الجهاز</span></button>
-      <button class="sidebtn" data-install ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'hidden' : ''}>${icon('download', 15)}ثبّت «حاضر» على شاشتك</button>
       <button class="logout" data-logout>${icon('logout', 18)}تسجيل الخروج</button></div>
   </aside>
   <main class="main" id="main"></main>
@@ -323,7 +321,6 @@ export function topbar(title, sub, actions = '') {
     ${canSearch ? `<label class="search" id="gsearch" data-section="${secName}" title="${scfg.title}">${icon('search', 18)}<span class="sbadge ${scfg.isGlobal ? 'sbadge-global' : ''}">${scfg.badge}</span><input id="q" placeholder="${scfg.placeholder}" autocomplete="off" aria-label="${scfg.title}"><span class="kbd">/</span><div class="pop" id="qpop" hidden></div></label>` : ''}
     <span class="clock" title="${ck.mode === 'real' ? 'الوقت الحقيقي' : 'ساعة العرض التجريبي'}"><span class="dot ${ck.paused && ck.mode !== 'real' ? '' : 'live'}"></span><span class="num" id="clk">${clockText()}</span>
       ${ck.mode === 'real' ? '' : `<button class="btn sm" data-clock="${ck.paused ? 'play' : 'pause'}" aria-label="${ck.paused ? 'تشغيل' : 'إيقاف'} الساعة" style="min-height:28px;padding:0 8px">${icon(ck.paused ? 'play' : 'pause', 14)}</button>`}</span>
-    <button type="button" class="iconbtn mobonly" data-install title="ثبّت «حاضر» على شاشتك" aria-label="ثبّت التطبيق على الشاشة" ${matchMedia('(display-mode: standalone)').matches || navigator.standalone ? 'hidden' : ''}>${icon('download')}</button>
     <span class="bellwrap"><button type="button" class="iconbtn" data-bell aria-label="الإشعارات" aria-expanded="false" aria-haspopup="dialog">${icon('bell')}${un ? `<span class="cnt">${un}</span>` : ''}</button><div class="npop" id="npop" role="dialog" aria-label="الإشعارات" hidden></div></span>
     ${actions}
     <button class="iconbtn mob logoutm" data-logout aria-label="تسجيل الخروج">${icon('logout')}</button>
@@ -1053,7 +1050,7 @@ let swReg = null;
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   navigator.serviceWorker.register('sw.js').then(r => { swReg = r; }).catch(() => {});
 }
-setTimeout(() => { showInstallBtn(); appBadge(); syncNotifUI(); }, 500);
+setTimeout(() => { showInstallBtn(); appBadge(); syncNotifUI(); injectNotifBanner(); }, 500);
 
 /* ---------- universal system / push notification permissions across ALL devices (Android, iOS PWA, Desktop) ---------- */
 function isIOSDevice() {
@@ -1215,26 +1212,58 @@ function syncNotifUI() {
   const ns = notifSupport();
   const label = ns.state === 'granted' ? 'إشعارات الجهاز مفعّلة ✓' : ns.state === 'denied' ? 'الإشعارات محظورة' : 'تفعيل إشعارات الجهاز';
   $$('[data-notif-lbl]').forEach(el => { el.textContent = label; });
-  if (ns.state === 'granted') $('#notif-ask-bar')?.remove();
+  if (ns.state === 'granted') {
+    $('#notif-ask-bar')?.remove();
+    $('#notif-mandatory-gate')?.remove();
+  }
 }
-function injectNotifBanner(main) {
-  if (!main) return;
-  $('#notif-ask-bar', main)?.remove();
-  try { if (sessionStorage.getItem('hader-notif-dismiss') === '1') return; } catch { }
+window.__onHaderNotifPerm = async granted => {
+  syncNotifUI();
+  if (granted) {
+    $('#notif-mandatory-gate')?.remove();
+    if (!sessionStorage.getItem('hader-welcomed')) {
+      try { sessionStorage.setItem('hader-welcomed', '1'); } catch { }
+      toast('تم تفعيل الإشعارات بنجاح ✓', 'ستصلك جميع التنبيهات مباشرة على هاتفك');
+      await sendDeviceNotification(
+        'تم تفعيل إشعارات منصة «حاضر» ✓',
+        'ستصلك الآن تنبيهات وصول الطالب بالبصمة، الغياب، الدرجات الجديدة، والتبليغات المدرسية فور صدورها.',
+        { kind: 'in', tag: 'hader-welcome' }
+      );
+    }
+    renderBell();
+  } else {
+    injectNotifBanner(document.body);
+  }
+};
+function injectNotifBanner() {
   const ns = notifSupport();
-  if (ns.state !== 'default' && ns.state !== 'ios_install') return;
-  const bar = document.createElement('div');
-  bar.id = 'notif-ask-bar';
-  bar.className = 'notif-ask';
-  bar.innerHTML = `<span class="ki t" style="width:32px;height:32px;border-radius:10px">${icon('bell', 16)}</span>
-    <div style="flex:1;min-width:160px"><b>فعّل إشعارات هذا الجهاز</b><div class="muted small">حتى توصلك تنبيهات وصول الطالب والغياب والدرجات والتبليغات مباشرة على ${ns.ios ? 'الآيفون' : 'جهازك'}.</div></div>
-    <div style="display:flex;gap:6px;flex-wrap:wrap">
-      <button type="button" class="btn sm pr" data-notif-req>${icon('bell', 14)}تفعيل الإشعارات</button>
-      <button type="button" class="btn sm" data-notif-dismiss>لاحقاً</button>
-    </div>`;
-  const top = main.querySelector('.top');
-  if (top && top.nextSibling) main.insertBefore(bar, top.nextSibling);
-  else main.prepend(bar);
+  if (ns.state === 'granted') { $('#notif-mandatory-gate')?.remove(); return; }
+  // Enforce mandatory notification permission inside the Android App (and on HTTPS web when supported).
+  const mustEnforce = !!ns.nativeAndroid || (location.protocol === 'https:' && (ns.state === 'default' || ns.state === 'denied'));
+  if (!mustEnforce) return;
+  if ($('#notif-mandatory-gate')) return;
+  const gate = document.createElement('div');
+  gate.id = 'notif-mandatory-gate';
+  gate.className = 'notif-gate';
+  gate.setAttribute('role', 'dialog');
+  gate.setAttribute('aria-modal', 'true');
+  gate.innerHTML = `<div class="notif-gate-card">
+    <div style="display:flex;justify-content:center;margin-bottom:10px">${logo(64)}</div>
+    <h2>تفعيل الإشعارات مطلوب</h2>
+    <p class="muted">لضمان وصول تنبيهات <b>وصول وانصراف الطلاب بالبصمة</b>، والغياب، والدرجات، وتنزيل الملفات على هاتفك فوراً، يرجى السماح للتطبيق بإرسال الإشعارات.</p>
+    <div class="notif-gate-list">
+      <span>${icon('check', 15)}تنبيه فوري عند بصمة الدخول والخروج</span>
+      <span>${icon('grade', 15)}إشعارات الدرجات والواجبات والملازم</span>
+      <span>${icon('report', 15)}تنبيهات حفظ وفتح ملفات PDF</span>
+    </div>
+    <button type="button" class="btn pr" id="ng-allow" style="width:100%;min-height:50px;font-size:15px">${icon('bell', 18)}السماح بالإشعارات والمتابعة</button>
+    ${ns.nativeAndroid ? `<button type="button" class="btn sm" id="ng-settings" style="width:100%;margin-top:8px">فتح إعدادات الإشعارات بالهاتف</button>` : ''}
+  </div>`;
+  $('#ng-allow', gate).onclick = () => requestDeviceNotifs();
+  $('#ng-settings', gate)?.addEventListener('click', () => {
+    try { window.HaderAndroid?.openNotifSettings?.(); } catch { }
+  });
+  document.body.append(gate);
 }
 
 /* ---------- app updates checker (Android APK + Web PWA) ---------- */

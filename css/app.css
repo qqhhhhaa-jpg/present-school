@@ -5971,3 +5971,63 @@ label.field {
   box-shadow: 0 18px 46px rgba(17, 25, 54, .26);
   animation: hpSlideUp .22s cubic-bezier(.22, 1, .36, 1) both;
 }
+
+/* Mandatory first-launch notification permission gate */
+.notif-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 9950;
+  background: rgba(17, 25, 54, .62);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: hpFade .18s ease both;
+}
+.notif-gate-card {
+  width: 100%;
+  max-width: 400px;
+  background: #FFFFFF;
+  border-radius: 24px;
+  padding: 24px 22px 20px;
+  text-align: center;
+  border: 1px solid rgba(30, 43, 92, .12);
+  box-shadow: 0 24px 60px rgba(17, 25, 54, .34);
+  animation: hpPop .22s cubic-bezier(.22, 1, .36, 1) both;
+}
+.notif-gate-card h2 {
+  margin: 0 0 8px;
+  font-size: 20px;
+  font-weight: 800;
+  color: var(--brand);
+}
+.notif-gate-card p {
+  margin: 0 0 14px;
+  font-size: 13.5px;
+  line-height: 1.7;
+}
+.notif-gate-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  text-align: right;
+  background: #F5F7FA;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+}
+.notif-gate-list span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--brand);
+}
+.notif-gate-list svg {
+  color: var(--teal);
+  flex: none;
+}
