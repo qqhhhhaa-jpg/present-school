@@ -2414,7 +2414,7 @@ const reports = {
         catch (err) { if (err?.code !== 'declined') toast('ما انحفظ الملف', 'التنزيل غير متاح هنا', 'late'); }
         return;
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = filename; a.click();
+      await saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
     };
     this.update(el);
   },

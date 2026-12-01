@@ -5593,6 +5593,404 @@ button.tt-dh:focus-visible {
   color: var(--teal-ink);
 }
 
+/* ===== Polished Modern Inputs, Custom Select Sheets & Arabic Calendar ===== */
+.input {
+  border-radius: 13px;
+  border: 1.5px solid #D8E0EC;
+  background: #FFFFFF;
+  box-shadow: 0 1px 2px rgba(30, 43, 92, .04);
+  transition: border-color .16s ease, box-shadow .16s ease, background-color .16s ease;
+}
+.input:hover:not(:disabled) {
+  border-color: #B4C2D8;
+}
+.input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3.5px rgba(11, 127, 112, .14);
+}
+select.input {
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+  padding-inline-end: 14px;
+  padding-inline-start: 38px;
+  font-weight: 700;
+  color: var(--brand);
+  background-color: #FFFFFF;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%231E2B5C' stroke-width='2.3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: left 12px center;
+  background-size: 17px 17px;
+  box-shadow: 0 2px 6px rgba(30, 43, 92, .05);
+}
+select.input[data-hcal="1"] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%230B7F70' stroke-width='2.1' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='4' width='18' height='18' rx='3'/%3E%3Cpath d='M16 2v4M8 2v4M3 10h18'/%3E%3C/svg%3E");
+  border-color: rgba(11, 127, 112, .32);
+  background-color: #FAFFFE;
+}
+.field > span:first-child,
+label.field {
+  font-weight: 700;
+  color: var(--brand);
+}
+
+/* Custom Hader Picker Sheet (replaces ugly native Android radio dialogs) */
+.hp-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 9600;
+  background: rgba(17, 25, 54, .48);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  animation: hpFade .16s ease both;
+}
+.hp-sheet {
+  width: 100%;
+  max-width: 440px;
+  max-height: 82vh;
+  background: #FFFFFF;
+  border-radius: 22px;
+  border: 1px solid rgba(30, 43, 92, .12);
+  box-shadow: 0 22px 54px rgba(17, 25, 54, .28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: hpPop .2s cubic-bezier(.22, 1, .36, 1) both;
+}
+.hp-handle {
+  display: none;
+  width: 44px;
+  height: 4.5px;
+  border-radius: 99px;
+  background: rgba(255, 255, 255, .38);
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+.hp-sheet {
+  position: relative;
+}
+.hp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 18px 14px;
+  background: linear-gradient(135deg, #1E2B5C 0%, #263876 100%);
+  color: #FFFFFF;
+  flex: none;
+}
+.hp-head h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 800;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hp-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  background: rgba(255, 255, 255, .12);
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.hp-close:hover {
+  background: rgba(255, 255, 255, .22);
+}
+.hp-search {
+  padding: 10px 14px 6px;
+  background: #F8FAFC;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.hp-search input {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 14px;
+  border-radius: 12px;
+  border: 1.5px solid #D8E0EC;
+  background: #FFFFFF;
+  font: inherit;
+  font-size: 14px;
+  color: var(--ink);
+  outline: none;
+}
+.hp-search input:focus {
+  border-color: var(--teal);
+  box-shadow: 0 0 0 3px rgba(11, 127, 112, .12);
+}
+.hp-list {
+  overflow-y: auto;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  -webkit-overflow-scrolling: touch;
+}
+.hp-opt {
+  width: 100%;
+  text-align: right;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 12px 14px;
+  min-height: 48px;
+  border-radius: 13px;
+  border: 1.5px solid #E8EDF5;
+  background: #FFFFFF;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background .14s ease, border-color .14s ease, transform .1s ease;
+}
+.hp-opt:hover {
+  background: #F4F8FC;
+  border-color: #C7D4E6;
+}
+.hp-opt:active {
+  transform: scale(.99);
+}
+.hp-opt.on {
+  background: linear-gradient(135deg, #E8F4F1 0%, #D9EFE9 100%);
+  border-color: var(--teal);
+  color: var(--teal-ink);
+}
+.hp-opt .hp-chk {
+  width: 24px;
+  height: 24px;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  color: transparent;
+}
+.hp-opt.on .hp-chk {
+  background: var(--teal);
+  border-color: var(--teal);
+  color: #FFFFFF;
+}
+.hp-opt:disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* Arabic Calendar Sheet */
+.hcal-body {
+  padding: 14px 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+.hcal-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #F5F7FA;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 6px 8px;
+}
+.hcal-nav b {
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--brand);
+}
+.hcal-nbtn {
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  border: 1px solid #D8E0EC;
+  background: #FFFFFF;
+  color: var(--brand);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-weight: 800;
+  font-size: 16px;
+}
+.hcal-nbtn:hover {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal-ink);
+}
+.hcal-wds {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+  text-align: center;
+}
+.hcal-wds span {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  padding: 4px 0;
+}
+.hcal-wds span.wk {
+  color: #B45309;
+}
+.hcal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+.hcal-day {
+  position: relative;
+  height: 44px;
+  border-radius: 12px;
+  border: 1.5px solid #E5EBF3;
+  background: #FFFFFF;
+  color: var(--brand);
+  font-family: 'Plus Jakarta Sans', 'Cairo', sans-serif;
+  font-size: 14px;
+  font-weight: 800;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all .14s ease;
+}
+.hcal-day:hover:not(:disabled) {
+  border-color: var(--teal);
+  background: var(--teal-soft);
+  color: var(--teal-ink);
+}
+.hcal-day.today {
+  border-color: var(--brand);
+  background: #EEF2FB;
+}
+.hcal-day.today::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--amber);
+  position: absolute;
+  bottom: 4px;
+}
+.hcal-day.on {
+  background: linear-gradient(135deg, #0B7F70 0%, #096B5E 100%);
+  border-color: #0B7F70;
+  color: #FFFFFF;
+  box-shadow: 0 5px 14px rgba(11, 127, 112, .32);
+}
+.hcal-day.on::after {
+  background: #F7C873;
+}
+.hcal-day.wk:not(.on) {
+  background: #FDF8F0;
+  color: #9A6B26;
+  border-color: #F3E5CC;
+}
+.hcal-day:disabled {
+  opacity: .32;
+  background: #F5F7FA;
+  border-color: transparent;
+  cursor: default;
+}
+.hcal-day.empty {
+  visibility: hidden;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+}
+.hcal-quick {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.hcal-qbtn {
+  padding: 7px 13px;
+  border-radius: 999px;
+  border: 1.5px solid #D8E0EC;
+  background: #F8FAFC;
+  color: var(--brand);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.hcal-qbtn.pr {
+  background: var(--teal-soft);
+  border-color: var(--teal);
+  color: var(--teal-ink);
+}
+@media (max-width: 760px) {
+  .hp-scrim {
+    align-items: flex-end;
+    padding: 0;
+  }
+  .hp-sheet {
+    max-width: 100%;
+    max-height: 84vh;
+    border-radius: 24px 24px 0 0;
+    border-bottom: 0;
+    animation: hpSlideUp .22s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .hp-handle {
+    display: block;
+  }
+  .hp-list {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+  .hcal-body {
+    padding-bottom: max(18px, env(safe-area-inset-bottom));
+  }
+}
+@keyframes hpFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes hpPop {
+  from { opacity: 0; transform: scale(.95) translateY(8px); }
+  to { opacity: 1; transform: scale(1) translateY(0); }
+}
+@keyframes hpSlideUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+.hfile-prompt {
+  position: fixed;
+  bottom: max(82px, calc(74px + env(safe-area-inset-bottom)));
+  left: 14px;
+  right: 14px;
+  max-width: 440px;
+  margin: 0 auto;
+  z-index: 9850;
+  background: #FFFFFF;
+  border: 1.5px solid rgba(11, 127, 112, .45);
+  border-radius: 18px;
+  padding: 13px 15px;
+  box-shadow: 0 18px 46px rgba(17, 25, 54, .26);
+  animation: hpSlideUp .22s cubic-bezier(.22, 1, .36, 1) both;
+}
+
 </style>
 </head>
 <body>
@@ -5814,8 +6212,25 @@ function fileKind(name = '', type = '') {
   if (n.endsWith('.pptx')) return 'pptx';
   return 'other';
 }
-// Hand a file to the viewer: through the artifact's download prompt when there is one, otherwise a normal browser download.
+// Hand a file to the viewer: native Android Downloads save + notification inside the APK, or normal browser download.
 async function saveBlob(blob, name) {
+  const mime = blob?.type || (String(name || '').toLowerCase().endsWith('.pdf') ? 'application/pdf' : String(name || '').toLowerCase().endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/octet-stream');
+  if (typeof window !== 'undefined' && window.HaderAndroid && typeof window.HaderAndroid.saveFile === 'function') {
+    try {
+      const b64 = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => { const s = String(fr.result || ''); const i = s.indexOf(','); res(i >= 0 ? s.slice(i + 1) : s); };
+        fr.onerror = () => rej(fr.error);
+        fr.readAsDataURL(blob);
+      });
+      const raw = window.HaderAndroid.saveFile(String(name || 'hader-file.pdf'), mime, b64);
+      const info = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (info && info.ok) {
+        window.dispatchEvent(new CustomEvent('hader-file-saved', { detail: info }));
+        return 'saved';
+      }
+    } catch { }
+  }
   try { const d = window.claude?.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 3000))]) : null; if (d) { await d.save({ filename: name, data: blob }); return 'saved'; } } catch (e) { if (e?.code === 'declined') return 'declined'; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'saved';
 }
@@ -10932,7 +11347,7 @@ const reports = {
         catch (err) { if (err?.code !== 'declined') toast('ما انحفظ الملف', 'التنزيل غير متاح هنا', 'late'); }
         return;
       }
-      const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' })); a.download = filename; a.click();
+      await saveBlob(new Blob([csv], { type: 'text/csv;charset=utf-8' }), filename);
     };
     this.update(el);
   },
@@ -13842,8 +14257,8 @@ const app = $('#app');
 let current = null;      // { name, view, el }
 const navStack = [];     // in-platform history for the back button
 let lastNoteCount = 0;
-const APP_VERSION = '1.1.0';
-const APP_BUILD = 2;
+const APP_VERSION = '1.2.0';
+const APP_BUILD = 3;
 const updateState = { checked: false, hasUpdate: false, remote: null, error: '' };
 
 /* ---------- shared UI pieces ---------- */
@@ -15196,6 +15611,232 @@ function openAppUpdateModal() {
   });
 }
 setTimeout(() => { checkAppUpdate(true); }, 3500);
+
+/* ---------- Global Luxury Select Picker & Arabic Calendar (replaces native Android radio dialogs) ---------- */
+const AR_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+const AR_WDS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+function parseOptionDate(opt) {
+  const v = String(opt.value || '').trim();
+  if (/^\d{12,14}$/.test(v)) { const d = new Date(Number(v)); if (!isNaN(d)) return d; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [Y, M, D] = v.split('-').map(Number); return new Date(Y, M - 1, D); }
+  const m = String(opt.textContent || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return null;
+}
+function extractDateMap(sel) {
+  const opts = [...sel.options];
+  if (opts.length < 2) return null;
+  const map = new Map();
+  let hits = 0;
+  opts.forEach(o => {
+    const d = parseOptionDate(o);
+    if (d) { hits++; map.set(ymd(d), { value: o.value, label: o.textContent.trim(), date: d }); }
+  });
+  return hits >= Math.max(2, Math.floor(opts.length * 0.7)) ? map : null;
+}
+function selectLabelOf(sel) {
+  if (sel.getAttribute('aria-label')) return sel.getAttribute('aria-label');
+  const lbl = sel.closest('label.field');
+  if (lbl) {
+    const clone = lbl.cloneNode(true);
+    clone.querySelectorAll('select,input,textarea,button,.help,.small').forEach(x => x.remove());
+    const t = clone.textContent.trim();
+    if (t) return t;
+  }
+  const prev = sel.previousElementSibling;
+  if (prev && prev.textContent.trim().length < 36) return prev.textContent.trim();
+  return 'اختر من القائمة';
+}
+function setSelectValue(sel, val) {
+  if (sel.value !== val) {
+    sel.value = val;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+function markDateSelects(root = document) {
+  $$('select.input', root).forEach(sel => {
+    if (extractDateMap(sel)) sel.setAttribute('data-hcal', '1');
+    else sel.removeAttribute('data-hcal');
+  });
+}
+function openArabicCalendar(sel, dateMap) {
+  document.querySelectorAll('.hp-scrim').forEach(x => x.remove());
+  const curOpt = sel.options[sel.selectedIndex];
+  const curDate = (curOpt && parseOptionDate(curOpt)) || [...dateMap.values()][0]?.date || new Date();
+  let viewY = curDate.getFullYear(), viewM = curDate.getMonth();
+  const selKey = ymd(curDate);
+  const todayKey = ymd(new Date(db.now()));
+  const title = selectLabelOf(sel) === 'اليوم' ? 'اختيار اليوم والتاريخ' : selectLabelOf(sel);
+  const allEntries = [...dateMap.values()].sort((a, b) => b.date - a.date);
+
+  const scrim = document.createElement('div');
+  scrim.className = 'hp-scrim';
+  scrim.innerHTML = `<div class="hp-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="hp-handle"></div>
+    <div class="hp-head">
+      <h3>${icon('calendar', 18)}${esc(title)}</h3>
+      <button type="button" class="hp-close" data-hp-x aria-label="إغلاق">${icon('x', 17)}</button>
+    </div>
+    <div class="hcal-body">
+      <div class="hcal-nav">
+        <button type="button" class="hcal-nbtn" id="hcal-prev" aria-label="الشهر السابق">›</button>
+        <b id="hcal-title"></b>
+        <button type="button" class="hcal-nbtn" id="hcal-next" aria-label="الشهر التالي">‹</button>
+      </div>
+      <div class="hcal-wds">${AR_WDS.map((w, i) => `<span class="${i >= 5 ? 'wk' : ''}">${w}</span>`).join('')}</div>
+      <div class="hcal-grid" id="hcal-grid"></div>
+      <div class="hcal-quick" id="hcal-quick"></div>
+    </div>
+  </div>`;
+
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  document.addEventListener('keydown', onKey);
+
+  const renderCal = () => {
+    $('#hcal-title', scrim).textContent = `${AR_MONTHS[viewM]} ${viewY}`;
+    const firstDow = new Date(viewY, viewM, 1).getDay(); // 0=Sun..6=Sat
+    const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push('<span class="hcal-day empty"></span>');
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(viewY, viewM, d);
+      const k = ymd(dt);
+      const entry = dateMap.get(k);
+      const dow = dt.getDay();
+      const cls = ['hcal-day', dow >= 5 ? 'wk' : '', k === todayKey ? 'today' : '', k === selKey ? 'on' : ''].filter(Boolean).join(' ');
+      cells.push(`<button type="button" class="${cls}" ${entry ? `data-hval="${esc(entry.value)}"` : 'disabled'} title="${entry ? esc(entry.label) : ''}">${d}</button>`);
+    }
+    $('#hcal-grid', scrim).innerHTML = cells.join('');
+    const quick = [];
+    if (allEntries[0]) quick.push(`<button type="button" class="hcal-qbtn pr" data-hval="${esc(allEntries[0].value)}">اليوم (${allEntries[0].date.getDate()}/${allEntries[0].date.getMonth() + 1})</button>`);
+    if (allEntries[1]) quick.push(`<button type="button" class="hcal-qbtn" data-hval="${esc(allEntries[1].value)}">آخر يوم سابق (${allEntries[1].date.getDate()}/${allEntries[1].date.getMonth() + 1})</button>`);
+    $('#hcal-quick', scrim).innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap">${quick.join('')}</div><span class="small muted">${dateMap.size} يوم متاح</span>`;
+  };
+
+  $('#hcal-prev', scrim).onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal(); };
+  $('#hcal-next', scrim).onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal(); };
+  scrim.addEventListener('click', e => {
+    const b = e.target.closest('[data-hval]');
+    if (!b) return;
+    setSelectValue(sel, b.dataset.hval);
+    close();
+  });
+
+  renderCal();
+  document.body.append(scrim);
+}
+function openCustomSelect(sel) {
+  document.querySelectorAll('.hp-scrim').forEach(x => x.remove());
+  const opts = [...sel.options];
+  const title = selectLabelOf(sel);
+  const showSearch = opts.length >= 7;
+  const curVal = sel.value;
+
+  const scrim = document.createElement('div');
+  scrim.className = 'hp-scrim';
+  scrim.innerHTML = `<div class="hp-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="hp-handle"></div>
+    <div class="hp-head">
+      <h3>${esc(title)}</h3>
+      <button type="button" class="hp-close" data-hp-x aria-label="إغلاق">${icon('x', 17)}</button>
+    </div>
+    ${showSearch ? `<div class="hp-search"><input type="search" id="hp-q" placeholder="بحث سريع في الخيارات..." autocomplete="off"></div>` : ''}
+    <div class="hp-list" id="hp-list"></div>
+  </div>`;
+
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  document.addEventListener('keydown', onKey);
+
+  const listEl = $('#hp-list', scrim);
+  const draw = (q = '') => {
+    const nq = norm(q);
+    const matched = opts.filter(o => !nq || norm(o.textContent).includes(nq));
+    listEl.innerHTML = matched.length
+      ? matched.map(o => `<button type="button" class="hp-opt ${o.value === curVal ? 'on' : ''}" data-oval="${esc(o.value)}" ${o.disabled ? 'disabled' : ''}><span>${esc(o.textContent.trim())}</span><span class="hp-chk"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>`).join('')
+      : `<div class="empty" style="padding:18px">لا توجد نتائج مطابقة</div>`;
+  };
+  draw();
+  listEl.addEventListener('click', e => {
+    const b = e.target.closest('.hp-opt');
+    if (!b || b.disabled) return;
+    setSelectValue(sel, b.dataset.oval);
+    close();
+  });
+  const qIn = $('#hp-q', scrim);
+  if (qIn) qIn.oninput = () => draw(qIn.value);
+
+  document.body.append(scrim);
+  setTimeout(() => {
+    listEl.querySelector('.hp-opt.on')?.scrollIntoView({ block: 'center' });
+    if (qIn && window.innerWidth > 760) qIn.focus();
+  }, 40);
+}
+let lastSelectOpen = 0;
+function handleSelectTrigger(e) {
+  const sel = e.target.closest?.('select');
+  if (!sel || sel.disabled || sel.multiple || sel.hasAttribute('data-native-select') || sel.id === 'camsel') return;
+  e.preventDefault();
+  e.stopPropagation();
+  sel.blur();
+  const nowTs = Date.now();
+  if (nowTs - lastSelectOpen < 260) return;
+  lastSelectOpen = nowTs;
+  const dmap = extractDateMap(sel);
+  if (dmap) openArabicCalendar(sel, dmap);
+  else openCustomSelect(sel);
+}
+document.addEventListener('pointerdown', handleSelectTrigger, true);
+document.addEventListener('mousedown', handleSelectTrigger, true);
+document.addEventListener('click', handleSelectTrigger, true);
+document.addEventListener('keydown', e => {
+  if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  if (document.activeElement?.tagName === 'SELECT') handleSelectTrigger({ target: document.activeElement, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
+}, true);
+new MutationObserver(() => markDateSelects()).observe(document.body, { childList: true, subtree: true });
+setTimeout(() => markDateSelects(), 400);
+
+/* ---------- Native Android Saved-File Prompt ("تم تنزيل الملف — هل تريد فتحه؟") ---------- */
+window.addEventListener('hader-file-saved', e => {
+  const info = e.detail || {};
+  const fname = info.name || 'الملف';
+  document.querySelectorAll('.hfile-prompt').forEach(x => x.remove());
+  const box = document.createElement('div');
+  box.className = 'hfile-prompt';
+  box.setAttribute('role', 'status');
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="ki t" style="width:38px;height:38px;border-radius:11px;flex:none">${icon('report', 19)}</span>
+      <div style="flex:1;min-width:0">
+        <b style="display:block;font-size:14px;color:var(--brand)">تم تنزيل الملف بنجاح ✓</b>
+        <div class="small ell" style="color:var(--muted)">${esc(fname)} · محفوظ في التنزيلات (Downloads / حاضر)</div>
+      </div>
+      <button type="button" class="iconbtn sm" data-hfp-x aria-label="إغلاق" style="width:28px;height:28px;min-height:28px;border-radius:8px">${icon('x', 14)}</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)">
+      <span class="small" style="font-weight:700;color:var(--teal-ink)">هل تريد فتح الملف الآن؟</span>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn sm" data-hfp-x style="min-height:34px">لاحقاً</button>
+        <button type="button" class="btn sm pr" id="hfp-open" style="min-height:34px">${icon('eye', 14)}فتح الملف</button>
+      </div>
+    </div>`;
+  box.addEventListener('click', ev => {
+    if (ev.target.closest('[data-hfp-x]')) box.remove();
+    if (ev.target.closest('#hfp-open')) {
+      try { window.HaderAndroid?.openSavedFile?.(info.uri || '', info.mime || 'application/pdf'); } catch { }
+      box.remove();
+    }
+  });
+  document.body.append(box);
+  setTimeout(() => { if (box.isConnected) box.remove(); }, 12000);
+});
 
 /* ---------- privacy: protect what parents and students see ----------
    A website cannot fully block screenshots (only a native app can). What it can do: no downloads, no copy/print,

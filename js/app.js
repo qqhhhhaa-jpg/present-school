@@ -7,8 +7,8 @@ const app = $('#app');
 let current = null;      // { name, view, el }
 const navStack = [];     // in-platform history for the back button
 let lastNoteCount = 0;
-export const APP_VERSION = '1.1.0';
-export const APP_BUILD = 2;
+export const APP_VERSION = '1.2.0';
+export const APP_BUILD = 3;
 const updateState = { checked: false, hasUpdate: false, remote: null, error: '' };
 
 /* ---------- shared UI pieces ---------- */
@@ -1361,6 +1361,232 @@ export function openAppUpdateModal() {
   });
 }
 setTimeout(() => { checkAppUpdate(true); }, 3500);
+
+/* ---------- Global Luxury Select Picker & Arabic Calendar (replaces native Android radio dialogs) ---------- */
+const AR_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'];
+const AR_WDS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
+const pad2 = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+
+function parseOptionDate(opt) {
+  const v = String(opt.value || '').trim();
+  if (/^\d{12,14}$/.test(v)) { const d = new Date(Number(v)); if (!isNaN(d)) return d; }
+  if (/^\d{4}-\d{2}-\d{2}$/.test(v)) { const [Y, M, D] = v.split('-').map(Number); return new Date(Y, M - 1, D); }
+  const m = String(opt.textContent || '').match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+  if (m) return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]));
+  return null;
+}
+function extractDateMap(sel) {
+  const opts = [...sel.options];
+  if (opts.length < 2) return null;
+  const map = new Map();
+  let hits = 0;
+  opts.forEach(o => {
+    const d = parseOptionDate(o);
+    if (d) { hits++; map.set(ymd(d), { value: o.value, label: o.textContent.trim(), date: d }); }
+  });
+  return hits >= Math.max(2, Math.floor(opts.length * 0.7)) ? map : null;
+}
+function selectLabelOf(sel) {
+  if (sel.getAttribute('aria-label')) return sel.getAttribute('aria-label');
+  const lbl = sel.closest('label.field');
+  if (lbl) {
+    const clone = lbl.cloneNode(true);
+    clone.querySelectorAll('select,input,textarea,button,.help,.small').forEach(x => x.remove());
+    const t = clone.textContent.trim();
+    if (t) return t;
+  }
+  const prev = sel.previousElementSibling;
+  if (prev && prev.textContent.trim().length < 36) return prev.textContent.trim();
+  return 'اختر من القائمة';
+}
+function setSelectValue(sel, val) {
+  if (sel.value !== val) {
+    sel.value = val;
+    sel.dispatchEvent(new Event('input', { bubbles: true }));
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+}
+function markDateSelects(root = document) {
+  $$('select.input', root).forEach(sel => {
+    if (extractDateMap(sel)) sel.setAttribute('data-hcal', '1');
+    else sel.removeAttribute('data-hcal');
+  });
+}
+function openArabicCalendar(sel, dateMap) {
+  document.querySelectorAll('.hp-scrim').forEach(x => x.remove());
+  const curOpt = sel.options[sel.selectedIndex];
+  const curDate = (curOpt && parseOptionDate(curOpt)) || [...dateMap.values()][0]?.date || new Date();
+  let viewY = curDate.getFullYear(), viewM = curDate.getMonth();
+  const selKey = ymd(curDate);
+  const todayKey = ymd(new Date(db.now()));
+  const title = selectLabelOf(sel) === 'اليوم' ? 'اختيار اليوم والتاريخ' : selectLabelOf(sel);
+  const allEntries = [...dateMap.values()].sort((a, b) => b.date - a.date);
+
+  const scrim = document.createElement('div');
+  scrim.className = 'hp-scrim';
+  scrim.innerHTML = `<div class="hp-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="hp-handle"></div>
+    <div class="hp-head">
+      <h3>${icon('calendar', 18)}${esc(title)}</h3>
+      <button type="button" class="hp-close" data-hp-x aria-label="إغلاق">${icon('x', 17)}</button>
+    </div>
+    <div class="hcal-body">
+      <div class="hcal-nav">
+        <button type="button" class="hcal-nbtn" id="hcal-prev" aria-label="الشهر السابق">›</button>
+        <b id="hcal-title"></b>
+        <button type="button" class="hcal-nbtn" id="hcal-next" aria-label="الشهر التالي">‹</button>
+      </div>
+      <div class="hcal-wds">${AR_WDS.map((w, i) => `<span class="${i >= 5 ? 'wk' : ''}">${w}</span>`).join('')}</div>
+      <div class="hcal-grid" id="hcal-grid"></div>
+      <div class="hcal-quick" id="hcal-quick"></div>
+    </div>
+  </div>`;
+
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  document.addEventListener('keydown', onKey);
+
+  const renderCal = () => {
+    $('#hcal-title', scrim).textContent = `${AR_MONTHS[viewM]} ${viewY}`;
+    const firstDow = new Date(viewY, viewM, 1).getDay(); // 0=Sun..6=Sat
+    const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+    const cells = [];
+    for (let i = 0; i < firstDow; i++) cells.push('<span class="hcal-day empty"></span>');
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dt = new Date(viewY, viewM, d);
+      const k = ymd(dt);
+      const entry = dateMap.get(k);
+      const dow = dt.getDay();
+      const cls = ['hcal-day', dow >= 5 ? 'wk' : '', k === todayKey ? 'today' : '', k === selKey ? 'on' : ''].filter(Boolean).join(' ');
+      cells.push(`<button type="button" class="${cls}" ${entry ? `data-hval="${esc(entry.value)}"` : 'disabled'} title="${entry ? esc(entry.label) : ''}">${d}</button>`);
+    }
+    $('#hcal-grid', scrim).innerHTML = cells.join('');
+    const quick = [];
+    if (allEntries[0]) quick.push(`<button type="button" class="hcal-qbtn pr" data-hval="${esc(allEntries[0].value)}">اليوم (${allEntries[0].date.getDate()}/${allEntries[0].date.getMonth() + 1})</button>`);
+    if (allEntries[1]) quick.push(`<button type="button" class="hcal-qbtn" data-hval="${esc(allEntries[1].value)}">آخر يوم سابق (${allEntries[1].date.getDate()}/${allEntries[1].date.getMonth() + 1})</button>`);
+    $('#hcal-quick', scrim).innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap">${quick.join('')}</div><span class="small muted">${dateMap.size} يوم متاح</span>`;
+  };
+
+  $('#hcal-prev', scrim).onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal(); };
+  $('#hcal-next', scrim).onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal(); };
+  scrim.addEventListener('click', e => {
+    const b = e.target.closest('[data-hval]');
+    if (!b) return;
+    setSelectValue(sel, b.dataset.hval);
+    close();
+  });
+
+  renderCal();
+  document.body.append(scrim);
+}
+function openCustomSelect(sel) {
+  document.querySelectorAll('.hp-scrim').forEach(x => x.remove());
+  const opts = [...sel.options];
+  const title = selectLabelOf(sel);
+  const showSearch = opts.length >= 7;
+  const curVal = sel.value;
+
+  const scrim = document.createElement('div');
+  scrim.className = 'hp-scrim';
+  scrim.innerHTML = `<div class="hp-sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="hp-handle"></div>
+    <div class="hp-head">
+      <h3>${esc(title)}</h3>
+      <button type="button" class="hp-close" data-hp-x aria-label="إغلاق">${icon('x', 17)}</button>
+    </div>
+    ${showSearch ? `<div class="hp-search"><input type="search" id="hp-q" placeholder="بحث سريع في الخيارات..." autocomplete="off"></div>` : ''}
+    <div class="hp-list" id="hp-list"></div>
+  </div>`;
+
+  const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  document.addEventListener('keydown', onKey);
+
+  const listEl = $('#hp-list', scrim);
+  const draw = (q = '') => {
+    const nq = norm(q);
+    const matched = opts.filter(o => !nq || norm(o.textContent).includes(nq));
+    listEl.innerHTML = matched.length
+      ? matched.map(o => `<button type="button" class="hp-opt ${o.value === curVal ? 'on' : ''}" data-oval="${esc(o.value)}" ${o.disabled ? 'disabled' : ''}><span>${esc(o.textContent.trim())}</span><span class="hp-chk"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span></button>`).join('')
+      : `<div class="empty" style="padding:18px">لا توجد نتائج مطابقة</div>`;
+  };
+  draw();
+  listEl.addEventListener('click', e => {
+    const b = e.target.closest('.hp-opt');
+    if (!b || b.disabled) return;
+    setSelectValue(sel, b.dataset.oval);
+    close();
+  });
+  const qIn = $('#hp-q', scrim);
+  if (qIn) qIn.oninput = () => draw(qIn.value);
+
+  document.body.append(scrim);
+  setTimeout(() => {
+    listEl.querySelector('.hp-opt.on')?.scrollIntoView({ block: 'center' });
+    if (qIn && window.innerWidth > 760) qIn.focus();
+  }, 40);
+}
+let lastSelectOpen = 0;
+function handleSelectTrigger(e) {
+  const sel = e.target.closest?.('select');
+  if (!sel || sel.disabled || sel.multiple || sel.hasAttribute('data-native-select') || sel.id === 'camsel') return;
+  e.preventDefault();
+  e.stopPropagation();
+  sel.blur();
+  const nowTs = Date.now();
+  if (nowTs - lastSelectOpen < 260) return;
+  lastSelectOpen = nowTs;
+  const dmap = extractDateMap(sel);
+  if (dmap) openArabicCalendar(sel, dmap);
+  else openCustomSelect(sel);
+}
+document.addEventListener('pointerdown', handleSelectTrigger, true);
+document.addEventListener('mousedown', handleSelectTrigger, true);
+document.addEventListener('click', handleSelectTrigger, true);
+document.addEventListener('keydown', e => {
+  if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
+  if (document.activeElement?.tagName === 'SELECT') handleSelectTrigger({ target: document.activeElement, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
+}, true);
+new MutationObserver(() => markDateSelects()).observe(document.body, { childList: true, subtree: true });
+setTimeout(() => markDateSelects(), 400);
+
+/* ---------- Native Android Saved-File Prompt ("تم تنزيل الملف — هل تريد فتحه؟") ---------- */
+window.addEventListener('hader-file-saved', e => {
+  const info = e.detail || {};
+  const fname = info.name || 'الملف';
+  document.querySelectorAll('.hfile-prompt').forEach(x => x.remove());
+  const box = document.createElement('div');
+  box.className = 'hfile-prompt';
+  box.setAttribute('role', 'status');
+  box.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px">
+      <span class="ki t" style="width:38px;height:38px;border-radius:11px;flex:none">${icon('report', 19)}</span>
+      <div style="flex:1;min-width:0">
+        <b style="display:block;font-size:14px;color:var(--brand)">تم تنزيل الملف بنجاح ✓</b>
+        <div class="small ell" style="color:var(--muted)">${esc(fname)} · محفوظ في التنزيلات (Downloads / حاضر)</div>
+      </div>
+      <button type="button" class="iconbtn sm" data-hfp-x aria-label="إغلاق" style="width:28px;height:28px;min-height:28px;border-radius:8px">${icon('x', 14)}</button>
+    </div>
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:9px;border-top:1px solid var(--line)">
+      <span class="small" style="font-weight:700;color:var(--teal-ink)">هل تريد فتح الملف الآن؟</span>
+      <div style="display:flex;gap:6px">
+        <button type="button" class="btn sm" data-hfp-x style="min-height:34px">لاحقاً</button>
+        <button type="button" class="btn sm pr" id="hfp-open" style="min-height:34px">${icon('eye', 14)}فتح الملف</button>
+      </div>
+    </div>`;
+  box.addEventListener('click', ev => {
+    if (ev.target.closest('[data-hfp-x]')) box.remove();
+    if (ev.target.closest('#hfp-open')) {
+      try { window.HaderAndroid?.openSavedFile?.(info.uri || '', info.mime || 'application/pdf'); } catch { }
+      box.remove();
+    }
+  });
+  document.body.append(box);
+  setTimeout(() => { if (box.isConnected) box.remove(); }, 12000);
+});
 
 /* ---------- privacy: protect what parents and students see ----------
    A website cannot fully block screenshots (only a native app can). What it can do: no downloads, no copy/print,

@@ -211,8 +211,25 @@ export function fileKind(name = '', type = '') {
   if (n.endsWith('.pptx')) return 'pptx';
   return 'other';
 }
-// Hand a file to the viewer: through the artifact's download prompt when there is one, otherwise a normal browser download.
+// Hand a file to the viewer: native Android Downloads save + notification inside the APK, or normal browser download.
 export async function saveBlob(blob, name) {
+  const mime = blob?.type || (String(name || '').toLowerCase().endsWith('.pdf') ? 'application/pdf' : String(name || '').toLowerCase().endsWith('.csv') ? 'text/csv;charset=utf-8' : 'application/octet-stream');
+  if (typeof window !== 'undefined' && window.HaderAndroid && typeof window.HaderAndroid.saveFile === 'function') {
+    try {
+      const b64 = await new Promise((res, rej) => {
+        const fr = new FileReader();
+        fr.onload = () => { const s = String(fr.result || ''); const i = s.indexOf(','); res(i >= 0 ? s.slice(i + 1) : s); };
+        fr.onerror = () => rej(fr.error);
+        fr.readAsDataURL(blob);
+      });
+      const raw = window.HaderAndroid.saveFile(String(name || 'hader-file.pdf'), mime, b64);
+      const info = typeof raw === 'string' ? JSON.parse(raw) : raw;
+      if (info && info.ok) {
+        window.dispatchEvent(new CustomEvent('hader-file-saved', { detail: info }));
+        return 'saved';
+      }
+    } catch { }
+  }
   try { const d = window.claude?.use ? await Promise.race([window.claude.use('downloads'), new Promise(r => setTimeout(() => r(null), 3000))]) : null; if (d) { await d.save({ filename: name, data: blob }); return 'saved'; } } catch (e) { if (e?.code === 'declined') return 'declined'; }
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return 'saved';
 }
