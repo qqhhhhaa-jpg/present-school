@@ -5229,6 +5229,12 @@ const schoolsView = {
             </div>
           </div>
           <div class="sch-top-acts">
+            <span class="clock" title="التاريخ والوقت المباشر" style="gap:8px;padding:6px 12px">
+              <span class="dot live"></span>
+              <span>${fmtDay(new Date(db.now()))}</span>
+              <span style="opacity:.35">·</span>
+              <span class="num" id="clk" style="font-weight:800">${fmtTime(db.now())}<span style="font-size:.82em;margin-inline-start:3px">${new Date(db.now()).getHours() < 12 ? 'ص' : 'م'}</span></span>
+            </span>
             <button type="button" class="btn pr" id="sch-add">${icon('plus', 17)}إضافة مدرسة</button>
             <button type="button" class="btn danger" data-logout>${icon('logout', 16)}تسجيل الخروج</button>
           </div>
