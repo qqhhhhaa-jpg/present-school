@@ -1040,6 +1040,43 @@ function refreshTop() {
   const btn = $('[data-clock]'); if (btn) { const p = db.clock().paused; btn.dataset.clock = p ? 'play' : 'pause'; btn.innerHTML = icon(p ? 'play' : 'pause', 14); $('.clock .dot')?.classList.toggle('live', !p); }
 }
 
+/* ---------- Hader launch intro splash (اللمسة الضوئية) ---------- */
+function initIntroSplash() {
+  let el = document.getElementById('hader-intro');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'hader-intro';
+    el.className = 'hintro';
+    el.setAttribute('aria-label', 'شاشة الترحيب بمنصة حاضر');
+    el.innerHTML = `<div class="hintro-glow"></div>
+      <div class="hintro-frame">
+        <div class="hintro-pulse"></div>
+        <span class="hintro-c tr"></span><span class="hintro-c tl"></span><span class="hintro-c br"></span><span class="hintro-c bl"></span>
+        <svg class="hintro-ghost" viewBox="44 4 242 140" aria-hidden="true"><g fill="none" stroke-width="19" stroke-linecap="round" stroke-linejoin="round" stroke="#FFFFFF"><path d="M198 100 V16"/><path d="M118 100 V88 Q118 64 141 64 Q164 64 164 88 V100 H78 Q62 100 60 116 L57 132"/><path d="M98 100 V86"/><path d="M226 62 H272 L240 100 H198"/></g></svg>
+        <div class="hintro-trail"></div>
+        <div class="hintro-reveal"><svg viewBox="44 4 242 140" aria-hidden="true"><g fill="none" stroke-width="19" stroke-linecap="round" stroke-linejoin="round"><g stroke="#FFFFFF"><path d="M198 100 V16"/><path d="M118 100 V88 Q118 64 141 64 Q164 64 164 88 V100 H78 Q62 100 60 116 L57 132"/><path d="M98 100 V86"/></g><g stroke="#34C3AE"><path d="M226 62 H272 L240 100 H198"/></g></g><rect x="131.5" y="26.5" width="19" height="19" rx="2.5" transform="rotate(45 141 36)" fill="#F2A93B"/></svg></div>
+        <div class="hintro-beam"></div>
+        <div class="hintro-pill">حاضر ✓</div>
+      </div>
+      <div class="hintro-cap"><b>مدرستك في جيبك</b><span>منظومة الحضور والمتابعة الذكية</span></div>`;
+    document.body.prepend(el);
+  }
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let closed = false;
+  const finish = () => {
+    if (closed) return;
+    closed = true;
+    el.classList.add('out');
+    setTimeout(() => {
+      el.remove();
+      try { injectNotifBanner(); } catch { }
+    }, 460);
+  };
+  el.addEventListener('click', finish, { once: true });
+  setTimeout(finish, reduced ? 450 : 1850);
+}
+initIntroSplash();
+
 window.addEventListener('hashchange', route);
 db.init();
 lastNoteCount = ctx() ? db.unread(ctx().inbox) : 0;
@@ -1257,6 +1294,7 @@ window.__onHaderNotifPerm = async granted => {
   }
 };
 function injectNotifBanner() {
+  if (document.getElementById('hader-intro')) return;
   const ns = notifSupport();
   if (ns.state === 'granted') { $('#notif-mandatory-gate')?.remove(); return; }
   // Enforce mandatory notification permission inside the Android App (and on HTTPS web when supported).
