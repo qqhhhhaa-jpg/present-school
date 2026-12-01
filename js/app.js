@@ -1410,6 +1410,7 @@ const AR_MONTHS = ['كانون الثاني', 'شباط', 'آذار', 'نيسا�
 const AR_WDS = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
 const pad2 = n => String(n).padStart(2, '0');
 const ymd = d => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+const dmyNum = d => `${pad2(d.getDate())} / ${pad2(d.getMonth() + 1)} / ${d.getFullYear()}`;
 
 function parseOptionDate(opt) {
   const v = String(opt.value || '').trim();
@@ -1424,18 +1425,23 @@ function extractDateMap(sel) {
   if (opts.length < 2) return null;
   const map = new Map();
   let hits = 0;
+  let valueMode = 'ts';
   opts.forEach(o => {
+    const v = String(o.value || '').trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(v)) valueMode = 'ymd';
     const d = parseOptionDate(o);
     if (d) { hits++; map.set(ymd(d), { value: o.value, label: o.textContent.trim(), date: d }); }
   });
-  return hits >= Math.max(2, Math.floor(opts.length * 0.7)) ? map : null;
+  if (hits < Math.max(2, Math.floor(opts.length * 0.7))) return null;
+  map._valueMode = valueMode;
+  return map;
 }
 function selectLabelOf(sel) {
   if (sel.getAttribute('aria-label')) return sel.getAttribute('aria-label');
   const lbl = sel.closest('label.field');
   if (lbl) {
     const clone = lbl.cloneNode(true);
-    clone.querySelectorAll('select,input,textarea,button,.help,.small').forEach(x => x.remove());
+    clone.querySelectorAll('select,input,textarea,button,.help,.small,.hcal-num-badge').forEach(x => x.remove());
     const t = clone.textContent.trim();
     if (t) return t;
   }
@@ -1443,24 +1449,83 @@ function selectLabelOf(sel) {
   if (prev && prev.textContent.trim().length < 36) return prev.textContent.trim();
   return 'اختر من القائمة';
 }
+function updateDateBadgeFor(sel) {
+  const wrap = sel.closest('.hcal-wrap');
+  const badge = wrap?.querySelector('.hcal-num-badge');
+  if (!badge) return;
+  const opt = sel.options[sel.selectedIndex];
+  const d = opt ? parseOptionDate(opt) : null;
+  if (d) {
+    const txt = dmyNum(d);
+    if (badge.textContent !== txt) badge.textContent = txt;
+  }
+}
 function setSelectValue(sel, val) {
   if (sel.value !== val) {
     sel.value = val;
+    updateDateBadgeFor(sel);
     sel.dispatchEvent(new Event('input', { bubbles: true }));
     sel.dispatchEvent(new Event('change', { bubbles: true }));
+  } else {
+    updateDateBadgeFor(sel);
   }
 }
+function pickOrCreateDateOption(sel, dateMap, dt) {
+  const k = ymd(dt);
+  const existing = dateMap.get(k);
+  if (existing) { setSelectValue(sel, existing.value); return; }
+  const val = dateMap._valueMode === 'ymd' ? k : String(new Date(dt.getFullYear(), dt.getMonth(), dt.getDate()).getTime());
+  const lbl = `${dayName(dt)} ${dt.getDate()}/${dt.getMonth() + 1}/${dt.getFullYear()}`;
+  let opt = [...sel.options].find(o => o.value === val);
+  if (!opt) {
+    opt = document.createElement('option');
+    opt.value = val;
+    opt.textContent = lbl;
+    sel.append(opt);
+  }
+  dateMap.set(k, { value: val, label: lbl, date: dt });
+  setSelectValue(sel, val);
+}
+let markingDates = false;
 function markDateSelects(root = document) {
-  $$('select.input', root).forEach(sel => {
-    if (extractDateMap(sel)) sel.setAttribute('data-hcal', '1');
-    else sel.removeAttribute('data-hcal');
-  });
+  if (markingDates) return;
+  markingDates = true;
+  try {
+    $$('select.input', root).forEach(sel => {
+      const dm = extractDateMap(sel);
+      if (dm) {
+        if (sel.getAttribute('data-hcal') !== '1') sel.setAttribute('data-hcal', '1');
+        if (!sel.parentElement?.classList.contains('hcal-wrap')) {
+          const wrap = document.createElement('span');
+          wrap.className = 'hcal-wrap';
+          sel.parentNode.insertBefore(wrap, sel);
+          wrap.append(sel);
+          const badge = document.createElement('button');
+          badge.type = 'button';
+          badge.className = 'hcal-num-badge';
+          badge.title = 'التاريخ بالأرقام — اضغط لفتح التقويم';
+          badge.onclick = e => {
+            e.preventDefault(); e.stopPropagation();
+            const curMap = extractDateMap(sel);
+            if (curMap) openArabicCalendar(sel, curMap);
+          };
+          wrap.append(badge);
+        }
+        updateDateBadgeFor(sel);
+      } else if (sel.hasAttribute('data-hcal')) {
+        sel.removeAttribute('data-hcal');
+      }
+    });
+  } finally {
+    markingDates = false;
+  }
 }
 function openArabicCalendar(sel, dateMap) {
   document.querySelectorAll('.hp-scrim').forEach(x => x.remove());
   const curOpt = sel.options[sel.selectedIndex];
   const curDate = (curOpt && parseOptionDate(curOpt)) || [...dateMap.values()][0]?.date || new Date();
   let viewY = curDate.getFullYear(), viewM = curDate.getMonth();
+  let pickMonthMode = false;
   const selKey = ymd(curDate);
   const todayKey = ymd(new Date(db.now()));
   const title = selectLabelOf(sel) === 'اليوم' ? 'اختيار اليوم والتاريخ' : selectLabelOf(sel);
@@ -1472,16 +1537,29 @@ function openArabicCalendar(sel, dateMap) {
     <div class="hp-handle"></div>
     <div class="hp-head">
       <h3>${icon('calendar', 18)}${esc(title)}</h3>
+      <span class="num" style="font-size:12.5px;background:rgba(255,255,255,.15);padding:3px 9px;border-radius:8px" dir="ltr">${dmyNum(curDate)}</span>
       <button type="button" class="hp-close" data-hp-x aria-label="إغلاق">${icon('x', 17)}</button>
     </div>
     <div class="hcal-body">
       <div class="hcal-nav">
-        <button type="button" class="hcal-nbtn" id="hcal-prev" aria-label="الشهر السابق">›</button>
-        <b id="hcal-title"></b>
-        <button type="button" class="hcal-nbtn" id="hcal-next" aria-label="الشهر التالي">‹</button>
+        <button type="button" class="hcal-nbtn" id="hcal-prev" aria-label="الشهر السابق" title="الشهر السابق">›</button>
+        <div class="hcal-ym">
+          <button type="button" class="hcal-mbtn" id="hcal-mbtn" title="اضغط لاختيار الشهر"></button>
+          <input type="number" class="hcal-yin" id="hcal-yin" min="2000" max="2099" value="${viewY}" aria-label="السنة" title="اكتب السنة التي تريدها">
+        </div>
+        <button type="button" class="hcal-nbtn" id="hcal-next" aria-label="الشهر التالي" title="الشهر التالي">‹</button>
       </div>
-      <div class="hcal-wds">${AR_WDS.map((w, i) => `<span class="${i >= 5 ? 'wk' : ''}">${w}</span>`).join('')}</div>
-      <div class="hcal-grid" id="hcal-grid"></div>
+      <div class="hcal-direct" title="اكتب اليوم والشهر والسنة مباشرة">
+        <input type="number" id="hd-d" min="1" max="31" placeholder="اليوم" value="${curDate.getDate()}" aria-label="اليوم">
+        <input type="number" id="hd-m" min="1" max="12" placeholder="الشهر" value="${curDate.getMonth() + 1}" aria-label="الشهر">
+        <input type="number" id="hd-y" min="2000" max="2099" placeholder="السنة" value="${curDate.getFullYear()}" aria-label="السنة">
+        <button type="button" class="btn sm pr" id="hd-go" style="min-height:36px;padding:0 12px">تأكيد</button>
+      </div>
+      <div id="hcal-mgrid-wrap" hidden></div>
+      <div id="hcal-days-wrap">
+        <div class="hcal-wds">${AR_WDS.map((w, i) => `<span class="${i >= 5 ? 'wk' : ''}">${w}</span>`).join('')}</div>
+        <div class="hcal-grid" id="hcal-grid" style="margin-top:6px"></div>
+      </div>
       <div class="hcal-quick" id="hcal-quick"></div>
     </div>
   </div>`;
@@ -1491,34 +1569,76 @@ function openArabicCalendar(sel, dateMap) {
   scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
   document.addEventListener('keydown', onKey);
 
+  const yIn = $('#hcal-yin', scrim);
+  const mBtn = $('#hcal-mbtn', scrim);
+  const mWrap = $('#hcal-mgrid-wrap', scrim);
+  const dWrap = $('#hcal-days-wrap', scrim);
+
   const renderCal = () => {
-    $('#hcal-title', scrim).textContent = `${AR_MONTHS[viewM]} ${viewY}`;
-    const firstDow = new Date(viewY, viewM, 1).getDay(); // 0=Sun..6=Sat
-    const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
-    const cells = [];
-    for (let i = 0; i < firstDow; i++) cells.push('<span class="hcal-day empty"></span>');
-    for (let d = 1; d <= daysInMonth; d++) {
-      const dt = new Date(viewY, viewM, d);
-      const k = ymd(dt);
-      const entry = dateMap.get(k);
-      const dow = dt.getDay();
-      const cls = ['hcal-day', dow >= 5 ? 'wk' : '', k === todayKey ? 'today' : '', k === selKey ? 'on' : ''].filter(Boolean).join(' ');
-      cells.push(`<button type="button" class="${cls}" ${entry ? `data-hval="${esc(entry.value)}"` : 'disabled'} title="${entry ? esc(entry.label) : ''}">${d}</button>`);
+    mBtn.innerHTML = `<span class="num">${pad2(viewM + 1)}</span> · ${AR_MONTHS[viewM]} <span style="font-size:11px;opacity:.7">▾</span>`;
+    if (document.activeElement !== yIn) yIn.value = viewY;
+    mWrap.hidden = !pickMonthMode;
+    dWrap.hidden = pickMonthMode;
+    if (pickMonthMode) {
+      mWrap.innerHTML = `<div class="hcal-mgrid">${AR_MONTHS.map((nm, idx) => `<button type="button" class="hcal-mopt ${idx === viewM ? 'on' : ''}" data-pickm="${idx}"><span class="num">${pad2(idx + 1)}</span> · ${nm}</button>`).join('')}</div>`;
+    } else {
+      const firstDow = new Date(viewY, viewM, 1).getDay();
+      const daysInMonth = new Date(viewY, viewM + 1, 0).getDate();
+      const cells = [];
+      for (let i = 0; i < firstDow; i++) cells.push('<span class="hcal-day empty"></span>');
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dt = new Date(viewY, viewM, d);
+        const k = ymd(dt);
+        const entry = dateMap.get(k);
+        const dow = dt.getDay();
+        const cls = ['hcal-day', dow >= 5 ? 'wk' : '', entry ? 'has-data' : '', k === todayKey ? 'today' : '', k === selKey ? 'on' : ''].filter(Boolean).join(' ');
+        cells.push(`<button type="button" class="${cls}" data-pickd="${d}" title="${dmyNum(dt)}">${d}</button>`);
+      }
+      $('#hcal-grid', scrim).innerHTML = cells.join('');
     }
-    $('#hcal-grid', scrim).innerHTML = cells.join('');
     const quick = [];
-    if (allEntries[0]) quick.push(`<button type="button" class="hcal-qbtn pr" data-hval="${esc(allEntries[0].value)}">اليوم (${allEntries[0].date.getDate()}/${allEntries[0].date.getMonth() + 1})</button>`);
-    if (allEntries[1]) quick.push(`<button type="button" class="hcal-qbtn" data-hval="${esc(allEntries[1].value)}">آخر يوم سابق (${allEntries[1].date.getDate()}/${allEntries[1].date.getMonth() + 1})</button>`);
-    $('#hcal-quick', scrim).innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap">${quick.join('')}</div><span class="small muted">${dateMap.size} يوم متاح</span>`;
+    if (allEntries[0]) quick.push(`<button type="button" class="hcal-qbtn pr" data-hval="${esc(allEntries[0].value)}">اليوم (${pad2(allEntries[0].date.getDate())}/${pad2(allEntries[0].date.getMonth() + 1)}/${allEntries[0].date.getFullYear()})</button>`);
+    if (allEntries[1]) quick.push(`<button type="button" class="hcal-qbtn" data-hval="${esc(allEntries[1].value)}">أمس (${pad2(allEntries[1].date.getDate())}/${pad2(allEntries[1].date.getMonth() + 1)})</button>`);
+    $('#hcal-quick', scrim).innerHTML = `<div style="display:flex;gap:6px;flex-wrap:wrap">${quick.join('')}</div>`;
   };
 
-  $('#hcal-prev', scrim).onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } renderCal(); };
-  $('#hcal-next', scrim).onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } renderCal(); };
-  scrim.addEventListener('click', e => {
-    const b = e.target.closest('[data-hval]');
-    if (!b) return;
-    setSelectValue(sel, b.dataset.hval);
+  mBtn.onclick = () => { pickMonthMode = !pickMonthMode; renderCal(); };
+  yIn.oninput = () => {
+    const y = parseInt(yIn.value, 10);
+    if (y >= 2000 && y <= 2099) { viewY = y; $('#hd-y', scrim).value = y; renderCal(); }
+  };
+  $('#hcal-prev', scrim).onclick = () => { viewM--; if (viewM < 0) { viewM = 11; viewY--; } pickMonthMode = false; renderCal(); };
+  $('#hcal-next', scrim).onclick = () => { viewM++; if (viewM > 11) { viewM = 0; viewY++; } pickMonthMode = false; renderCal(); };
+
+  const applyDirect = () => {
+    const d = Math.max(1, Math.min(31, parseInt($('#hd-d', scrim).value, 10) || 1));
+    const m = Math.max(1, Math.min(12, parseInt($('#hd-m', scrim).value, 10) || (viewM + 1)));
+    const y = Math.max(2000, Math.min(2099, parseInt($('#hd-y', scrim).value, 10) || viewY));
+    const maxD = new Date(y, m, 0).getDate();
+    const dt = new Date(y, m - 1, Math.min(d, maxD));
+    pickOrCreateDateOption(sel, dateMap, dt);
     close();
+  };
+  $('#hd-go', scrim).onclick = applyDirect;
+  ['#hd-d', '#hd-m', '#hd-y'].forEach(id => {
+    $(id, scrim).addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); applyDirect(); } });
+    $(id, scrim).addEventListener('input', () => {
+      const m = parseInt($('#hd-m', scrim).value, 10);
+      const y = parseInt($('#hd-y', scrim).value, 10);
+      if (m >= 1 && m <= 12) viewM = m - 1;
+      if (y >= 2000 && y <= 2099) viewY = y;
+      pickMonthMode = false;
+      renderCal();
+    });
+  });
+
+  scrim.addEventListener('click', e => {
+    const pm = e.target.closest('[data-pickm]');
+    if (pm) { viewM = Number(pm.dataset.pickm); $('#hd-m', scrim).value = viewM + 1; pickMonthMode = false; renderCal(); return; }
+    const pd = e.target.closest('[data-pickd]');
+    if (pd) { const dt = new Date(viewY, viewM, Number(pd.dataset.pickd)); pickOrCreateDateOption(sel, dateMap, dt); close(); return; }
+    const b = e.target.closest('[data-hval]');
+    if (b) { setSelectValue(sel, b.dataset.hval); close(); }
   });
 
   renderCal();
@@ -1593,7 +1713,11 @@ document.addEventListener('keydown', e => {
   if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;
   if (document.activeElement?.tagName === 'SELECT') handleSelectTrigger({ target: document.activeElement, preventDefault: () => e.preventDefault(), stopPropagation: () => e.stopPropagation() });
 }, true);
-new MutationObserver(() => markDateSelects()).observe(document.body, { childList: true, subtree: true });
+let dateRaf = 0;
+new MutationObserver(() => {
+  if (markingDates || dateRaf) return;
+  dateRaf = requestAnimationFrame(() => { dateRaf = 0; markDateSelects(); });
+}).observe(document.body, { childList: true, subtree: true });
 setTimeout(() => markDateSelects(), 400);
 
 /* ---------- Native Android Saved-File Prompt ("تم تنزيل الملف — هل تريد فتحه؟") ---------- */
