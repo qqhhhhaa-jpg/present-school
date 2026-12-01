@@ -6171,11 +6171,13 @@ label.field {
 /* ===== Admin Multi-School Apps Launcher (#/schools) ===== */
 .sch-hub-main {
   min-height: 100vh;
+  width: 100%;
   background: var(--surface-100);
-  padding: 22px 24px 36px;
+  padding: 18px 22px 32px;
 }
 .sch-shell {
-  max-width: 1220px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
 }
 .sch-top {
@@ -6203,7 +6205,7 @@ label.field {
 }
 .sch-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: 16px;
 }
@@ -6211,10 +6213,10 @@ label.field {
   background: #FFFFFF;
   border: 1.5px solid var(--line);
   border-radius: 20px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   cursor: pointer;
   box-shadow: var(--app-glow);
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
@@ -6226,6 +6228,46 @@ label.field {
 }
 .sch-card.cur {
   border-color: rgba(11, 127, 112, .52);
+}
+.sch-card.alert-red {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FDF0EF 65%, #FCE4E2 100%);
+  border: 2px solid #C8453F;
+  box-shadow: 0 8px 26px rgba(200, 69, 63, .20), 0 0 0 3px rgba(200, 69, 63, .08);
+}
+.sch-card.alert-red:hover {
+  border-color: #A9372F;
+  box-shadow: 0 14px 34px rgba(200, 69, 63, .28), 0 0 0 4px rgba(200, 69, 63, .12);
+}
+.sch-card.alert-red .sch-title {
+  color: #9B2620;
+}
+.sch-card.alert-red .sch-stats {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(200, 69, 63, .24);
+}
+.sch-alert-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(200, 69, 63, .11);
+  border: 1px solid rgba(200, 69, 63, .32);
+  color: #9B2620;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.sch-alert-bar svg {
+  flex: none;
+  color: #C8453F;
+}
+.sch-app-icon.is-err {
+  animation: schPulseErr 2.1s infinite;
+}
+@keyframes schPulseErr {
+  0%, 100% { box-shadow: 0 8px 18px rgba(200, 69, 63, .32), 0 0 0 0 rgba(200, 69, 63, .45); }
+  50% { box-shadow: 0 8px 20px rgba(200, 69, 63, .38), 0 0 0 7px rgba(200, 69, 63, 0); }
 }
 .sch-card-head {
   display: flex;
@@ -6331,7 +6373,12 @@ label.field {
   transform: scale(1.12);
   box-shadow: 0 0 0 2px #fff inset;
 }
-@media (max-width: 900px) {
+@media (max-width: 1120px) {
+  .sch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
   .sch-grid {
     grid-template-columns: 1fr;
   }

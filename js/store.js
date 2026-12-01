@@ -14,10 +14,10 @@ const KEY = 'hader-demo-v5';
 const SCHOOLS_KEY = 'hader-schools-v1';
 const ACTIVE_SCH_KEY = 'hader-active-school-v1';
 const DEFAULT_SCHOOLS = [
-  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3 } },
-  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 82, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3 } },
-  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 68, sections: 6, grades: 5, rate: 94, devOn: 2, devAll: 2 } },
-  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 74, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2 } },
+  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3, offlineNames: [] } },
+  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 76, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3, offlineNames: [] } },
+  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 67, sections: 6, grades: 5, rate: 94, devOn: 1, devAll: 2, offlineNames: ['بوابة 2 · الباب الخلفي'] } },
+  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 67, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2, offlineNames: [] } },
 ];
 let activeSchoolId = storage.get(ACTIVE_SCH_KEY) || 'sch_noor';
 const schoolKey = id => (!id || id === 'sch_noor') ? KEY : `${KEY}_${id}`;
@@ -45,6 +45,7 @@ function syncActiveSchoolMeta() {
       rate: sum.rate,
       devOn: devs.filter(d => d.online).length,
       devAll: devs.length,
+      offlineNames: devs.filter(d => !d.online).map(d => d.name),
     };
     saveSchoolsReg(list);
   } catch { }
@@ -448,7 +449,15 @@ function seedSchoolData(meta, mode = 'real') {
       data.events = data.events.filter(e => stuIds.has(e.studentId));
       data.plan = data.plan.filter(p => stuIds.has(p.studentId));
     }
-    if (n >= 2 && data.devices.length > 2) data.devices = data.devices.slice(0, 2);
+    if (n >= 2 && data.devices.length > 2) {
+      data.devices = data.devices.slice(0, 2);
+      const validDevs = new Set(data.devices.map(d => d.id));
+      const fb = data.devices[0].id;
+      data.plan.forEach(p => { if (!validDevs.has(p.deviceId)) p.deviceId = fb; });
+      (data.teacherPlan || []).forEach(p => { if (!validDevs.has(p.deviceId)) p.deviceId = fb; });
+      data.events.forEach(e => { if (e.deviceId && !validDevs.has(e.deviceId)) e.deviceId = fb; });
+    }
+    if (n === 2 && data.devices[1]) data.devices[1].online = false; // demo offline biometric device alert on school #3 (clears automatically when reconnected!)
   }
   return data;
 }
@@ -482,7 +491,7 @@ export function schoolsList() {
       return {
         ...sc,
         name: S.settings?.schoolName || sc.name,
-        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length },
+        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length, offlineNames: devs.filter(d => !d.online).map(d => d.name) },
       };
     }
     return sc;
@@ -640,20 +649,22 @@ function tick(quiet) {
   const base = S.today;
   let changed = false;
   for (const p of S.plan) {
-    const dev = device(p.deviceId);
+    const dev = device(p.deviceId) || S.devices[0];
+    if (!dev) continue;
     if (p.inMin != null && !p.inDone && base + p.inMin * 60000 <= t) {
       p.inDone = true; changed = true;
-      const ev = { studentId: p.studentId, type: 'in', ts: base + p.inMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 7919 % 59) * 1000, deviceId: p.deviceId, method: p.method };
+      const ev = { studentId: p.studentId, type: 'in', ts: base + p.inMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 7919 % 59) * 1000, deviceId: dev.id, method: p.method };
       if (dev.online) addEvent(ev, quiet); else dev.buffer.push(ev);
     }
     if (p.outMin != null && p.inDone && !p.outDone && base + p.outMin * 60000 <= t) {
       p.outDone = true; changed = true;
-      const ev = { studentId: p.studentId, type: 'out', ts: base + p.outMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 104729 % 59) * 1000, deviceId: p.deviceId, method: p.method };
+      const ev = { studentId: p.studentId, type: 'out', ts: base + p.outMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 104729 % 59) * 1000, deviceId: dev.id, method: p.method };
       if (dev.online) addEvent(ev, quiet); else dev.buffer.push(ev);
     }
   }
   for (const p of (S.teacherPlan || [])) {
-    const dev = device(p.deviceId);
+    const dev = device(p.deviceId) || S.devices[0];
+    if (!dev) continue;
     if (p.inMin != null && !p.inDone && base + p.inMin * 60000 <= t) {
       p.inDone = true; changed = true;
       const ev = { id: S.eid++, teacherId: p.teacherId, type: 'in', ts: base + p.inMin * 60000, deviceId: p.deviceId, method: p.method };

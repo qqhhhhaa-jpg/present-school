@@ -6190,11 +6190,13 @@ label.field {
 /* ===== Admin Multi-School Apps Launcher (#/schools) ===== */
 .sch-hub-main {
   min-height: 100vh;
+  width: 100%;
   background: var(--surface-100);
-  padding: 22px 24px 36px;
+  padding: 18px 22px 32px;
 }
 .sch-shell {
-  max-width: 1220px;
+  width: 100%;
+  max-width: 100%;
   margin: 0 auto;
 }
 .sch-top {
@@ -6222,7 +6224,7 @@ label.field {
 }
 .sch-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 16px;
   margin-top: 16px;
 }
@@ -6230,10 +6232,10 @@ label.field {
   background: #FFFFFF;
   border: 1.5px solid var(--line);
   border-radius: 20px;
-  padding: 18px;
+  padding: 16px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   cursor: pointer;
   box-shadow: var(--app-glow);
   transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
@@ -6245,6 +6247,46 @@ label.field {
 }
 .sch-card.cur {
   border-color: rgba(11, 127, 112, .52);
+}
+.sch-card.alert-red {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FDF0EF 65%, #FCE4E2 100%);
+  border: 2px solid #C8453F;
+  box-shadow: 0 8px 26px rgba(200, 69, 63, .20), 0 0 0 3px rgba(200, 69, 63, .08);
+}
+.sch-card.alert-red:hover {
+  border-color: #A9372F;
+  box-shadow: 0 14px 34px rgba(200, 69, 63, .28), 0 0 0 4px rgba(200, 69, 63, .12);
+}
+.sch-card.alert-red .sch-title {
+  color: #9B2620;
+}
+.sch-card.alert-red .sch-stats {
+  background: rgba(255, 255, 255, .82);
+  border-color: rgba(200, 69, 63, .24);
+}
+.sch-alert-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  background: rgba(200, 69, 63, .11);
+  border: 1px solid rgba(200, 69, 63, .32);
+  color: #9B2620;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+.sch-alert-bar svg {
+  flex: none;
+  color: #C8453F;
+}
+.sch-app-icon.is-err {
+  animation: schPulseErr 2.1s infinite;
+}
+@keyframes schPulseErr {
+  0%, 100% { box-shadow: 0 8px 18px rgba(200, 69, 63, .32), 0 0 0 0 rgba(200, 69, 63, .45); }
+  50% { box-shadow: 0 8px 20px rgba(200, 69, 63, .38), 0 0 0 7px rgba(200, 69, 63, 0); }
 }
 .sch-card-head {
   display: flex;
@@ -6350,7 +6392,12 @@ label.field {
   transform: scale(1.12);
   box-shadow: 0 0 0 2px #fff inset;
 }
-@media (max-width: 900px) {
+@media (max-width: 1120px) {
+  .sch-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 720px) {
   .sch-grid {
     grid-template-columns: 1fr;
   }
@@ -6968,10 +7015,10 @@ const KEY = 'hader-demo-v5';
 const SCHOOLS_KEY = 'hader-schools-v1';
 const ACTIVE_SCH_KEY = 'hader-active-school-v1';
 const DEFAULT_SCHOOLS = [
-  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3 } },
-  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 82, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3 } },
-  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 68, sections: 6, grades: 5, rate: 94, devOn: 2, devAll: 2 } },
-  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 74, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2 } },
+  { id: 'sch_noor', name: 'متوسطة وإعدادية النور', short: 'النور', city: 'بغداد · الرصافة الأولى', stage: 'متوسطة وإعدادية', managerName: 'أ. سعاد كريم', color: '#1E2B5C', active: true, seedN: 0, stats: { students: 96, sections: 9, grades: 6, rate: 98, devOn: 3, devAll: 3, offlineNames: [] } },
+  { id: 'sch_baghdad', name: 'ثانوية بغداد للمتفوقين', short: 'بغداد', city: 'بغداد · الكرخ الثانية', stage: 'ثانوية للمتفوقين', managerName: 'د. رائد الموسوي', color: '#0B7F70', active: true, seedN: 1, stats: { students: 76, sections: 7, grades: 6, rate: 96, devOn: 3, devAll: 3, offlineNames: [] } },
+  { id: 'sch_amal', name: 'مدرسة الأمل الأهلية', short: 'الأمل', city: 'البصرة · المركز', stage: 'متوسطة وإعدادية أهلية', managerName: 'أ. هند الساعدي', color: '#6A5A9E', active: true, seedN: 2, stats: { students: 67, sections: 6, grades: 5, rate: 94, devOn: 1, devAll: 2, offlineNames: ['بوابة 2 · الباب الخلفي'] } },
+  { id: 'sch_dijla', name: 'إعدادية دجلة النموذجية', short: 'دجلة', city: 'النجف · الكوفة', stage: 'إعدادية علمية', managerName: 'أ. كرار الشمري', color: '#C47F17', active: true, seedN: 3, stats: { students: 67, sections: 6, grades: 4, rate: 95, devOn: 2, devAll: 2, offlineNames: [] } },
 ];
 let activeSchoolId = storage.get(ACTIVE_SCH_KEY) || 'sch_noor';
 const schoolKey = id => (!id || id === 'sch_noor') ? KEY : `${KEY}_${id}`;
@@ -6999,6 +7046,7 @@ function syncActiveSchoolMeta() {
       rate: sum.rate,
       devOn: devs.filter(d => d.online).length,
       devAll: devs.length,
+      offlineNames: devs.filter(d => !d.online).map(d => d.name),
     };
     saveSchoolsReg(list);
   } catch { }
@@ -7402,7 +7450,15 @@ function seedSchoolData(meta, mode = 'real') {
       data.events = data.events.filter(e => stuIds.has(e.studentId));
       data.plan = data.plan.filter(p => stuIds.has(p.studentId));
     }
-    if (n >= 2 && data.devices.length > 2) data.devices = data.devices.slice(0, 2);
+    if (n >= 2 && data.devices.length > 2) {
+      data.devices = data.devices.slice(0, 2);
+      const validDevs = new Set(data.devices.map(d => d.id));
+      const fb = data.devices[0].id;
+      data.plan.forEach(p => { if (!validDevs.has(p.deviceId)) p.deviceId = fb; });
+      (data.teacherPlan || []).forEach(p => { if (!validDevs.has(p.deviceId)) p.deviceId = fb; });
+      data.events.forEach(e => { if (e.deviceId && !validDevs.has(e.deviceId)) e.deviceId = fb; });
+    }
+    if (n === 2 && data.devices[1]) data.devices[1].online = false; // demo offline biometric device alert on school #3 (clears automatically when reconnected!)
   }
   return data;
 }
@@ -7436,7 +7492,7 @@ function schoolsList() {
       return {
         ...sc,
         name: S.settings?.schoolName || sc.name,
-        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length },
+        stats: { students: S.students.length, sections: S.sections.length, grades: S.grades.length, rate: sum.rate, devOn: devs.filter(d => d.online).length, devAll: devs.length, offlineNames: devs.filter(d => !d.online).map(d => d.name) },
       };
     }
     return sc;
@@ -7594,20 +7650,22 @@ function tick(quiet) {
   const base = S.today;
   let changed = false;
   for (const p of S.plan) {
-    const dev = device(p.deviceId);
+    const dev = device(p.deviceId) || S.devices[0];
+    if (!dev) continue;
     if (p.inMin != null && !p.inDone && base + p.inMin * 60000 <= t) {
       p.inDone = true; changed = true;
-      const ev = { studentId: p.studentId, type: 'in', ts: base + p.inMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 7919 % 59) * 1000, deviceId: p.deviceId, method: p.method };
+      const ev = { studentId: p.studentId, type: 'in', ts: base + p.inMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 7919 % 59) * 1000, deviceId: dev.id, method: p.method };
       if (dev.online) addEvent(ev, quiet); else dev.buffer.push(ev);
     }
     if (p.outMin != null && p.inDone && !p.outDone && base + p.outMin * 60000 <= t) {
       p.outDone = true; changed = true;
-      const ev = { studentId: p.studentId, type: 'out', ts: base + p.outMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 104729 % 59) * 1000, deviceId: p.deviceId, method: p.method };
+      const ev = { studentId: p.studentId, type: 'out', ts: base + p.outMin * 60000 + (parseInt(String(p.studentId).replace(/\D/g, '')) * 104729 % 59) * 1000, deviceId: dev.id, method: p.method };
       if (dev.online) addEvent(ev, quiet); else dev.buffer.push(ev);
     }
   }
   for (const p of (S.teacherPlan || [])) {
-    const dev = device(p.deviceId);
+    const dev = device(p.deviceId) || S.devices[0];
+    if (!dev) continue;
     if (p.inMin != null && !p.inDone && base + p.inMin * 60000 <= t) {
       p.inDone = true; changed = true;
       const ev = { id: S.eid++, teacherId: p.teacherId, type: 'in', ts: base + p.inMin * 60000, deviceId: p.deviceId, method: p.method };
@@ -14722,37 +14780,52 @@ const schoolsView = {
           <label class="field" style="flex:1;min-width:220px;margin:0">
             <input class="input" id="sch-q" placeholder="ابحث عن مدرسة بالاسم، المحافظة، المرحلة، أو اسم المدير..." autocomplete="off">
           </label>
+          <div class="seg" role="group" id="sch-f">
+            <button type="button" data-sf="all" aria-pressed="true">الكل</button>
+            <button type="button" data-sf="issue" aria-pressed="false">بها مشكلة بصمة</button>
+            <button type="button" data-sf="ok" aria-pressed="false">مستقرة</button>
+          </div>
           <span class="muted small" id="sch-cnt"></span>
         </div>
         <div class="sch-grid" id="sch-grid"></div>
       </div>`;
 
+    let sf = 'all';
     const draw = () => {
       const all = db.schoolsList();
       const totStu = all.reduce((a, s) => a + (s.stats?.students || 0), 0);
       const avgRate = all.length ? Math.round(all.reduce((a, s) => a + (s.stats?.rate || 0), 0) / all.length) : 0;
       const devOn = all.reduce((a, s) => a + (s.stats?.devOn || 0), 0);
       const devAll = all.reduce((a, s) => a + (s.stats?.devAll || 0), 0);
+      const issueCount = all.filter(s => (s.stats?.devAll || 0) > 0 && (s.stats?.devOn || 0) < (s.stats?.devAll || 0)).length;
 
       $('#sch-kpis', el).innerHTML = `
         ${kpi('grid', '', 'إجمالي المدارس', all.length, `${all.filter(x => x.active !== false).length} مدرسة فعّالة`, '')}
         ${kpi('users', 't', 'إجمالي الطلاب بالمنصة', totStu, `موزعين على ${all.reduce((a, s) => a + (s.stats?.sections || 0), 0)} شعبة`, '')}
         ${kpi('check', 't', 'متوسط الحضور العام', avgRate + '%', 'معدل جميع المدارس اليوم', '')}
-        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : 'يوجد جهاز منقطع', `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
+        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : `${devAll - devOn} جهاز منقطع في ${issueCount} مدرسة`, `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
 
       const nq = norm(q);
-      const list = all.filter(s => !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq));
+      const list = all.filter(s => {
+        const hasIssue = (s.stats?.devAll || 0) > 0 && (s.stats?.devOn || 0) < (s.stats?.devAll || 0);
+        if (sf === 'issue' && !hasIssue) return false;
+        if (sf === 'ok' && hasIssue) return false;
+        return !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq);
+      });
       $('#sch-cnt', el).textContent = `عرض ${list.length} من ${all.length} مدرسة`;
       const curId = db.activeSchool()?.id;
 
       $('#sch-grid', el).innerHTML = list.length ? list.map(s => {
-        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0 };
-        const col = s.color || '#1E2B5C';
+        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0, offlineNames: [] };
+        const hasIssue = st.devAll > 0 && st.devOn < st.devAll;
+        const offN = Math.max(0, st.devAll - st.devOn);
+        const col = hasIssue ? '#C8453F' : (s.color || '#1E2B5C');
         const badgeTxt = esc((s.short || s.name).slice(0, 6));
-        return `<article class="sch-card ${s.id === curId ? 'cur' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
+        const offLabel = (st.offlineNames && st.offlineNames.length) ? st.offlineNames[0].split(' · ')[0] : '';
+        return `<article class="sch-card ${s.id === curId ? 'cur' : ''} ${hasIssue ? 'alert-red' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
           <div class="sch-card-head">
-            <div class="sch-app-icon" style="--sc:${col}">
-              <span class="sch-app-glyph">${icon('home', 22)}</span>
+            <div class="sch-app-icon ${hasIssue ? 'is-err' : ''}" style="--sc:${col}">
+              <span class="sch-app-glyph">${icon(hasIssue ? 'alert' : 'home', 22)}</span>
               <span class="sch-app-short">${badgeTxt}</span>
             </div>
             <div style="flex:1;min-width:0">
@@ -14762,26 +14835,28 @@ const schoolsView = {
               <div class="muted small" style="margin-top:2px">${esc(s.city)} · ${esc(s.stage)}</div>
               <div class="muted small" style="margin-top:2px">الإدارة: <b style="color:var(--ink)">${esc(s.managerName || 'إدارة المدرسة')}</b></div>
             </div>
-            <span class="pill ${s.active === false ? 'p-absent' : 'p-present'}">${s.active === false ? 'متوقفة' : 'فعّالة'}</span>
+            <span class="pill ${hasIssue ? 'p-absent' : s.active === false ? 'p-absent' : 'p-present'}">${hasIssue ? `بصمة منقطعة (${offN})` : s.active === false ? 'متوقفة' : 'فعّالة'}</span>
           </div>
+
+          ${hasIssue ? `<div class="sch-alert-bar">${icon('alert', 15)}<span><b>تنبيه بصمة:</b> ${offN === 1 ? `جهاز واحد منقطع${offLabel ? ' (' + esc(offLabel) + ')' : ''}` : `${offN} أجهزة بصمة منقطعة`} — ادخل للفحص والإصلاح</span></div>` : ''}
 
           <div class="sch-stats">
             <div><span class="muted small">الطلاب</span><b class="num">${st.students}</b></div>
             <div><span class="muted small">الشعب</span><b class="num">${st.sections}</b></div>
-            <div><span class="muted small">الحضور</span><b class="num" style="color:var(--teal-ink)">${st.rate}%</b></div>
-            <div><span class="muted small">الأجهزة</span><b class="num">${st.devOn}/${st.devAll}</b></div>
+            <div><span class="muted small">الحضور</span><b class="num" style="color:${hasIssue ? 'var(--red-ink)' : 'var(--teal-ink)'}">${st.rate}%</b></div>
+            <div><span class="muted small">الأجهزة</span><b class="num" style="color:${hasIssue ? 'var(--red-ink)' : 'var(--brand)'}">${st.devOn}/${st.devAll}</b></div>
           </div>
           <div class="sch-prog"><i style="width:${Math.max(4, Math.min(100, st.rate))}%;background:${col}"></i></div>
 
           <div class="sch-foot">
-            <span class="sch-enter">دخول لوحة المدرسة ${icon('back', 14)}</span>
+            <span class="sch-enter" style="${hasIssue ? 'color:var(--red-ink)' : ''}">${hasIssue ? 'فحص وإصلاح البصمة' : 'دخول لوحة المدرسة'} ${icon('back', 14)}</span>
             <div class="sch-mini-acts">
               <button type="button" class="btn sm" data-edit-sch="${esc(s.id)}" title="تعديل بيانات المدرسة" aria-label="تعديل">${icon('gear', 13)}تعديل</button>
               ${all.length > 1 ? `<button type="button" class="btn sm danger" data-del-sch="${esc(s.id)}" title="حذف المدرسة" aria-label="حذف">${icon('x', 13)}</button>` : ''}
             </div>
           </div>
         </article>`;
-      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة للبحث «${esc(q)}»</div>`;
+      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة</div>`;
     };
 
     const schoolModal = (existing = null) => {
@@ -14823,6 +14898,12 @@ const schoolsView = {
 
     $('#sch-q', el).oninput = e => { q = e.target.value; draw(); };
     $('#sch-add', el).onclick = () => schoolModal();
+    $('#sch-f', el).onclick = e => {
+      const b = e.target.closest('[data-sf]'); if (!b) return;
+      sf = b.dataset.sf;
+      $$('#sch-f button', el).forEach(x => x.setAttribute('aria-pressed', x === b));
+      draw();
+    };
     el.addEventListener('click', e => {
       const ed = e.target.closest('[data-edit-sch]');
       if (ed) { e.stopPropagation(); const sc = db.schoolsList().find(x => x.id === ed.dataset.editSch); if (sc) schoolModal(sc); return; }

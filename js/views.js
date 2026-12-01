@@ -5238,37 +5238,52 @@ const schoolsView = {
           <label class="field" style="flex:1;min-width:220px;margin:0">
             <input class="input" id="sch-q" placeholder="ابحث عن مدرسة بالاسم، المحافظة، المرحلة، أو اسم المدير..." autocomplete="off">
           </label>
+          <div class="seg" role="group" id="sch-f">
+            <button type="button" data-sf="all" aria-pressed="true">الكل</button>
+            <button type="button" data-sf="issue" aria-pressed="false">بها مشكلة بصمة</button>
+            <button type="button" data-sf="ok" aria-pressed="false">مستقرة</button>
+          </div>
           <span class="muted small" id="sch-cnt"></span>
         </div>
         <div class="sch-grid" id="sch-grid"></div>
       </div>`;
 
+    let sf = 'all';
     const draw = () => {
       const all = db.schoolsList();
       const totStu = all.reduce((a, s) => a + (s.stats?.students || 0), 0);
       const avgRate = all.length ? Math.round(all.reduce((a, s) => a + (s.stats?.rate || 0), 0) / all.length) : 0;
       const devOn = all.reduce((a, s) => a + (s.stats?.devOn || 0), 0);
       const devAll = all.reduce((a, s) => a + (s.stats?.devAll || 0), 0);
+      const issueCount = all.filter(s => (s.stats?.devAll || 0) > 0 && (s.stats?.devOn || 0) < (s.stats?.devAll || 0)).length;
 
       $('#sch-kpis', el).innerHTML = `
         ${kpi('grid', '', 'إجمالي المدارس', all.length, `${all.filter(x => x.active !== false).length} مدرسة فعّالة`, '')}
         ${kpi('users', 't', 'إجمالي الطلاب بالمنصة', totStu, `موزعين على ${all.reduce((a, s) => a + (s.stats?.sections || 0), 0)} شعبة`, '')}
         ${kpi('check', 't', 'متوسط الحضور العام', avgRate + '%', 'معدل جميع المدارس اليوم', '')}
-        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : 'يوجد جهاز منقطع', `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
+        ${kpi('device', devOn < devAll ? 'r' : 't', 'أجهزة البصمة المتصلة', `${devOn}/${devAll}`, devOn === devAll ? 'كل البوابات متصلة' : `${devAll - devOn} جهاز منقطع في ${issueCount} مدرسة`, `<span class="dot ${devOn === devAll ? 'live' : ''}" style="${devOn < devAll ? 'background:var(--red)' : ''}"></span>`)}`;
 
       const nq = norm(q);
-      const list = all.filter(s => !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq));
+      const list = all.filter(s => {
+        const hasIssue = (s.stats?.devAll || 0) > 0 && (s.stats?.devOn || 0) < (s.stats?.devAll || 0);
+        if (sf === 'issue' && !hasIssue) return false;
+        if (sf === 'ok' && hasIssue) return false;
+        return !nq || norm(`${s.name} ${s.city} ${s.stage} ${s.managerName}`).includes(nq);
+      });
       $('#sch-cnt', el).textContent = `عرض ${list.length} من ${all.length} مدرسة`;
       const curId = db.activeSchool()?.id;
 
       $('#sch-grid', el).innerHTML = list.length ? list.map(s => {
-        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0 };
-        const col = s.color || '#1E2B5C';
+        const st = s.stats || { students: 0, sections: 0, rate: 0, devOn: 0, devAll: 0, offlineNames: [] };
+        const hasIssue = st.devAll > 0 && st.devOn < st.devAll;
+        const offN = Math.max(0, st.devAll - st.devOn);
+        const col = hasIssue ? '#C8453F' : (s.color || '#1E2B5C');
         const badgeTxt = esc((s.short || s.name).slice(0, 6));
-        return `<article class="sch-card ${s.id === curId ? 'cur' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
+        const offLabel = (st.offlineNames && st.offlineNames.length) ? st.offlineNames[0].split(' · ')[0] : '';
+        return `<article class="sch-card ${s.id === curId ? 'cur' : ''} ${hasIssue ? 'alert-red' : ''}" data-open-sch="${esc(s.id)}" tabindex="0" role="button" aria-label="فتح ${esc(s.name)}">
           <div class="sch-card-head">
-            <div class="sch-app-icon" style="--sc:${col}">
-              <span class="sch-app-glyph">${icon('home', 22)}</span>
+            <div class="sch-app-icon ${hasIssue ? 'is-err' : ''}" style="--sc:${col}">
+              <span class="sch-app-glyph">${icon(hasIssue ? 'alert' : 'home', 22)}</span>
               <span class="sch-app-short">${badgeTxt}</span>
             </div>
             <div style="flex:1;min-width:0">
@@ -5278,26 +5293,28 @@ const schoolsView = {
               <div class="muted small" style="margin-top:2px">${esc(s.city)} · ${esc(s.stage)}</div>
               <div class="muted small" style="margin-top:2px">الإدارة: <b style="color:var(--ink)">${esc(s.managerName || 'إدارة المدرسة')}</b></div>
             </div>
-            <span class="pill ${s.active === false ? 'p-absent' : 'p-present'}">${s.active === false ? 'متوقفة' : 'فعّالة'}</span>
+            <span class="pill ${hasIssue ? 'p-absent' : s.active === false ? 'p-absent' : 'p-present'}">${hasIssue ? `بصمة منقطعة (${offN})` : s.active === false ? 'متوقفة' : 'فعّالة'}</span>
           </div>
+
+          ${hasIssue ? `<div class="sch-alert-bar">${icon('alert', 15)}<span><b>تنبيه بصمة:</b> ${offN === 1 ? `جهاز واحد منقطع${offLabel ? ' (' + esc(offLabel) + ')' : ''}` : `${offN} أجهزة بصمة منقطعة`} — ادخل للفحص والإصلاح</span></div>` : ''}
 
           <div class="sch-stats">
             <div><span class="muted small">الطلاب</span><b class="num">${st.students}</b></div>
             <div><span class="muted small">الشعب</span><b class="num">${st.sections}</b></div>
-            <div><span class="muted small">الحضور</span><b class="num" style="color:var(--teal-ink)">${st.rate}%</b></div>
-            <div><span class="muted small">الأجهزة</span><b class="num">${st.devOn}/${st.devAll}</b></div>
+            <div><span class="muted small">الحضور</span><b class="num" style="color:${hasIssue ? 'var(--red-ink)' : 'var(--teal-ink)'}">${st.rate}%</b></div>
+            <div><span class="muted small">الأجهزة</span><b class="num" style="color:${hasIssue ? 'var(--red-ink)' : 'var(--brand)'}">${st.devOn}/${st.devAll}</b></div>
           </div>
           <div class="sch-prog"><i style="width:${Math.max(4, Math.min(100, st.rate))}%;background:${col}"></i></div>
 
           <div class="sch-foot">
-            <span class="sch-enter">دخول لوحة المدرسة ${icon('back', 14)}</span>
+            <span class="sch-enter" style="${hasIssue ? 'color:var(--red-ink)' : ''}">${hasIssue ? 'فحص وإصلاح البصمة' : 'دخول لوحة المدرسة'} ${icon('back', 14)}</span>
             <div class="sch-mini-acts">
               <button type="button" class="btn sm" data-edit-sch="${esc(s.id)}" title="تعديل بيانات المدرسة" aria-label="تعديل">${icon('gear', 13)}تعديل</button>
               ${all.length > 1 ? `<button type="button" class="btn sm danger" data-del-sch="${esc(s.id)}" title="حذف المدرسة" aria-label="حذف">${icon('x', 13)}</button>` : ''}
             </div>
           </div>
         </article>`;
-      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة للبحث «${esc(q)}»</div>`;
+      }).join('') : `<div class="card empty" style="grid-column:1/-1;padding:34px">لا توجد مدرسة مطابقة</div>`;
     };
 
     const schoolModal = (existing = null) => {
@@ -5339,6 +5356,12 @@ const schoolsView = {
 
     $('#sch-q', el).oninput = e => { q = e.target.value; draw(); };
     $('#sch-add', el).onclick = () => schoolModal();
+    $('#sch-f', el).onclick = e => {
+      const b = e.target.closest('[data-sf]'); if (!b) return;
+      sf = b.dataset.sf;
+      $$('#sch-f button', el).forEach(x => x.setAttribute('aria-pressed', x === b));
+      draw();
+    };
     el.addEventListener('click', e => {
       const ed = e.target.closest('[data-edit-sch]');
       if (ed) { e.stopPropagation(); const sc = db.schoolsList().find(x => x.id === ed.dataset.editSch); if (sc) schoolModal(sc); return; }
