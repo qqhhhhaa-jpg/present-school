@@ -6474,7 +6474,7 @@ label.field {
   border: 1.5px solid rgba(255, 255, 255, 0.62);
   pointer-events: none;
   opacity: 0;
-  animation: hIntroPulseWhite .75s ease-out 1.24s forwards;
+  animation: hIntroPulseWhite .82s ease-out 1.70s forwards;
 }
 .hintro-c {
   position: absolute;
@@ -6500,7 +6500,7 @@ label.field {
   left: 8%;
   right: 8%;
   background: linear-gradient(180deg, transparent 55%, rgba(255, 255, 255, 0.12) 100%);
-  animation: hIntroScanTrail 1.12s cubic-bezier(.4, 0, .2, 1) .16s both;
+  animation: hIntroScanTrail 1.55s cubic-bezier(.4, 0, .2, 1) .18s both;
   pointer-events: none;
 }
 .hintro-reveal {
@@ -6509,7 +6509,7 @@ label.field {
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: hIntroLogoReveal 1.12s cubic-bezier(.4, 0, .2, 1) .16s both;
+  animation: hIntroLogoReveal 1.55s cubic-bezier(.4, 0, .2, 1) .18s both;
 }
 .hintro-reveal svg {
   width: 74%;
@@ -6523,7 +6523,7 @@ label.field {
   border-radius: 99px;
   background: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.65) 18%, #FFFFFF 50%, rgba(255, 255, 255, 0.65) 82%, transparent 100%);
   box-shadow: 0 0 14px 2px rgba(255, 255, 255, 0.74), 0 0 30px 4px rgba(255, 255, 255, 0.30);
-  animation: hIntroScanBeam 1.12s cubic-bezier(.4, 0, .2, 1) .16s both;
+  animation: hIntroScanBeam 1.55s cubic-bezier(.4, 0, .2, 1) .18s both;
   pointer-events: none;
 }
 .hintro-pill {
@@ -6538,13 +6538,13 @@ label.field {
   letter-spacing: 0.2px;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.25);
   opacity: 0;
-  animation: hIntroLockIn .42s cubic-bezier(.22, 1, .36, 1) 1.24s forwards;
+  animation: hIntroLockIn .46s cubic-bezier(.22, 1, .36, 1) 1.70s forwards;
 }
 .hintro-cap {
   text-align: center;
   margin-top: 34px;
   opacity: 0;
-  animation: hIntroFadeCap .5s ease 1.02s forwards;
+  animation: hIntroFadeCap .55s ease 1.38s forwards;
 }
 .hintro-cap b {
   display: block;

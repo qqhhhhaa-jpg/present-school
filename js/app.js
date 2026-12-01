@@ -1073,7 +1073,7 @@ function initIntroSplash() {
     }, 460);
   };
   el.addEventListener('click', finish, { once: true });
-  setTimeout(finish, reduced ? 450 : 1850);
+  setTimeout(finish, reduced ? 450 : 2500);
 }
 initIntroSplash();
 
