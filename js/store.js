@@ -433,7 +433,32 @@ function seedPosts(today) {
   ];
 }
 
+function seedBlankSchool(meta, mode = 'real') {
+  const base = seed(mode);
+  const settings = { ...base.settings, schoolName: meta?.name || 'مدرسة جديدة' };
+  if (settings.protect) settings.protect = { ...settings.protect, watermark: false, _wmOpt: true };
+  return {
+    v: 5, day: base.day, holiday: base.holiday, today: base.today, past: base.past,
+    grades: base.grades,
+    sections: [], students: [], guardians: [], teachers: [], devices: [],
+    settings,
+    events: [], eid: 1, plan: [],
+    teacherEvents: [], teacherPlan: [], teacherExcuses: [],
+    exemptions: [], excuses: [], notes: [], flags: {},
+    posts: [], reads: {},
+    marks: [], markReads: {}, finalsSeeded: true,
+    tt: {}, ttSeen: {}, tickets: [], chats: {}, holidays: [],
+    promotions: [], graduates: [], graduatedStore: [],
+    admins: [], disabled: [],
+    creds: { '07700000000': { username: 'admin', hash: '4of9nz', ts: Date.now() } },
+    totp: {},
+    seen: {},
+    audit: [{ ts: Date.now(), by: 'الأدمن', action: 'إنشاء مدرسة جديدة', detail: `${meta?.name || 'مدرسة جديدة'} (مصفّرة بالكامل)` }],
+    clock: { mode, virtual: base.clock.virtual, real: Date.now(), speed: 6, paused: false },
+  };
+}
 function seedSchoolData(meta, mode = 'real') {
+  if (meta?.blank) return seedBlankSchool(meta, mode);
   const data = seed(mode);
   if (meta?.name) data.settings.schoolName = meta.name;
   if (meta?.managerName && data.admins?.[0]) data.admins[0].name = meta.managerName;
@@ -524,13 +549,14 @@ export function enterSchool(id) {
   emit('school');
   return { ok: true, school: activeSchool() };
 }
-export function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C' }) {
+export function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C', blank = true }) {
   name = String(name || '').trim();
   if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
   const list = loadSchoolsReg();
   const id = 'sch_' + Date.now().toString(36);
   const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
   const short = (words[0] || name).slice(0, 8);
+  const isBlank = blank !== false;
   const rec = {
     id, name, short,
     city: String(city || '').trim() || 'العراق',
@@ -538,18 +564,19 @@ export function addSchool({ name, city = '', stage = 'متوسطة وإعداد�
     managerName: String(managerName || '').trim() || 'إدارة المدرسة',
     color: color || '#1E2B5C',
     active: true,
+    blank: isBlank,
     seedN: list.length,
-    stats: { students: 68, sections: 6, grades: 5, rate: 95, devOn: 2, devAll: 2 },
+    stats: { students: 0, sections: 0, grades: 6, rate: 0, devOn: 0, devAll: 0, offlineNames: [] },
   };
   list.push(rec);
   saveSchoolsReg(list);
-  // Seed initial school store cleanly so its stats are real right away
+  // Seed initial school store cleanly (zeroed out by default for real fresh testing!)
   const prevS = S, prevId = activeSchoolId;
   const fresh = seedSchoolData(rec, 'real');
   S = fresh;
   ensureSchoolBoot(fresh, null);
   const sum = summary(fresh.students, fresh.holiday ? days()[1] : days()[0]);
-  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length };
+  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length, offlineNames: fresh.devices.filter(d => !d.online).map(d => d.name) };
   storage.set(schoolKey(id), fresh);
   S = prevS; activeSchoolId = prevId; IDX = null;
   saveSchoolsReg(list);

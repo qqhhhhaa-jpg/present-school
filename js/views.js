@@ -5326,7 +5326,7 @@ const schoolsView = {
     const schoolModal = (existing = null) => {
       let pickedColor = existing?.color || SCH_COLORS[0];
       modal(existing ? 'تعديل بيانات المدرسة' : 'إضافة مدرسة جديدة إلى المنصة', `
-        <form id="sch-f" style="display:flex;flex-direction:column;gap:12px" novalidate>
+        <form id="sch-form" style="display:flex;flex-direction:column;gap:12px" novalidate>
           <label class="field">اسم المدرسة<input class="input" name="name" required placeholder="مثال: ثانوية المنصور الأهلية" value="${esc(existing?.name || '')}"></label>
           <div class="grid g2" style="gap:10px">
             <label class="field">المحافظة / المنطقة<input class="input" name="city" placeholder="مثال: بغداد · الكرخ" value="${esc(existing?.city || '')}"></label>
@@ -5336,6 +5336,7 @@ const schoolsView = {
           <div class="field">لون تطبيق المدرسة
             <div class="sch-colors" id="sch-cols">${SCH_COLORS.map(col => `<button type="button" class="sch-cbtn ${col === pickedColor ? 'on' : ''}" data-scol="${col}" style="background:${col}" aria-label="${col}"></button>`).join('')}</div>
           </div>
+          ${!existing ? `<div class="card" style="background:var(--teal-soft);border-color:rgba(11,127,112,.32);padding:10px 13px;font-size:12.5px;color:var(--teal-ink)"><b>مدرسة مصفّرة بالكامل:</b> تُنشأ المدرسة بدون أي بيانات تجريبية (0 طلاب · 0 شعب · 0 أجهزة · 0 منشورات) لتجربة وإدخال بياناتك الحقيقية من الصفر.</div>` : ''}
           <div id="sch-err" class="small" style="color:var(--red-ink);font-weight:700;display:none"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
             <button type="button" class="btn" data-close>إلغاء</button>
@@ -5347,7 +5348,7 @@ const schoolsView = {
           pickedColor = b.dataset.scol;
           $$('.sch-cbtn', m).forEach(x => x.classList.toggle('on', x === b));
         };
-        $('#sch-f', m).onsubmit = e => {
+        $('#sch-form', m).onsubmit = e => {
           e.preventDefault();
           const f = new FormData(e.target);
           const payload = { name: f.get('name'), city: f.get('city'), stage: f.get('stage'), managerName: f.get('managerName'), color: pickedColor };

@@ -7434,7 +7434,32 @@ function seedPosts(today) {
   ];
 }
 
+function seedBlankSchool(meta, mode = 'real') {
+  const base = seed(mode);
+  const settings = { ...base.settings, schoolName: meta?.name || 'مدرسة جديدة' };
+  if (settings.protect) settings.protect = { ...settings.protect, watermark: false, _wmOpt: true };
+  return {
+    v: 5, day: base.day, holiday: base.holiday, today: base.today, past: base.past,
+    grades: base.grades,
+    sections: [], students: [], guardians: [], teachers: [], devices: [],
+    settings,
+    events: [], eid: 1, plan: [],
+    teacherEvents: [], teacherPlan: [], teacherExcuses: [],
+    exemptions: [], excuses: [], notes: [], flags: {},
+    posts: [], reads: {},
+    marks: [], markReads: {}, finalsSeeded: true,
+    tt: {}, ttSeen: {}, tickets: [], chats: {}, holidays: [],
+    promotions: [], graduates: [], graduatedStore: [],
+    admins: [], disabled: [],
+    creds: { '07700000000': { username: 'admin', hash: '4of9nz', ts: Date.now() } },
+    totp: {},
+    seen: {},
+    audit: [{ ts: Date.now(), by: 'الأدمن', action: 'إنشاء مدرسة جديدة', detail: `${meta?.name || 'مدرسة جديدة'} (مصفّرة بالكامل)` }],
+    clock: { mode, virtual: base.clock.virtual, real: Date.now(), speed: 6, paused: false },
+  };
+}
 function seedSchoolData(meta, mode = 'real') {
+  if (meta?.blank) return seedBlankSchool(meta, mode);
   const data = seed(mode);
   if (meta?.name) data.settings.schoolName = meta.name;
   if (meta?.managerName && data.admins?.[0]) data.admins[0].name = meta.managerName;
@@ -7525,13 +7550,14 @@ function enterSchool(id) {
   emit('school');
   return { ok: true, school: activeSchool() };
 }
-function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C' }) {
+function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', managerName = '', color = '#1E2B5C', blank = true }) {
   name = String(name || '').trim();
   if (!name) return { ok: false, error: 'اكتب اسم المدرسة.' };
   const list = loadSchoolsReg();
   const id = 'sch_' + Date.now().toString(36);
   const words = name.replace(/^(مدرسة|متوسطة|إعدادية|ثانوية|مجمع)\s+/g, '').trim().split(/\s+/);
   const short = (words[0] || name).slice(0, 8);
+  const isBlank = blank !== false;
   const rec = {
     id, name, short,
     city: String(city || '').trim() || 'العراق',
@@ -7539,18 +7565,19 @@ function addSchool({ name, city = '', stage = 'متوسطة وإعدادية', m
     managerName: String(managerName || '').trim() || 'إدارة المدرسة',
     color: color || '#1E2B5C',
     active: true,
+    blank: isBlank,
     seedN: list.length,
-    stats: { students: 68, sections: 6, grades: 5, rate: 95, devOn: 2, devAll: 2 },
+    stats: { students: 0, sections: 0, grades: 6, rate: 0, devOn: 0, devAll: 0, offlineNames: [] },
   };
   list.push(rec);
   saveSchoolsReg(list);
-  // Seed initial school store cleanly so its stats are real right away
+  // Seed initial school store cleanly (zeroed out by default for real fresh testing!)
   const prevS = S, prevId = activeSchoolId;
   const fresh = seedSchoolData(rec, 'real');
   S = fresh;
   ensureSchoolBoot(fresh, null);
   const sum = summary(fresh.students, fresh.holiday ? days()[1] : days()[0]);
-  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length };
+  rec.stats = { students: fresh.students.length, sections: fresh.sections.length, grades: fresh.grades.length, rate: sum.rate, devOn: fresh.devices.filter(d => d.online).length, devAll: fresh.devices.length, offlineNames: fresh.devices.filter(d => !d.online).map(d => d.name) };
   storage.set(schoolKey(id), fresh);
   S = prevS; activeSchoolId = prevId; IDX = null;
   saveSchoolsReg(list);
@@ -14868,7 +14895,7 @@ const schoolsView = {
     const schoolModal = (existing = null) => {
       let pickedColor = existing?.color || SCH_COLORS[0];
       modal(existing ? 'تعديل بيانات المدرسة' : 'إضافة مدرسة جديدة إلى المنصة', `
-        <form id="sch-f" style="display:flex;flex-direction:column;gap:12px" novalidate>
+        <form id="sch-form" style="display:flex;flex-direction:column;gap:12px" novalidate>
           <label class="field">اسم المدرسة<input class="input" name="name" required placeholder="مثال: ثانوية المنصور الأهلية" value="${esc(existing?.name || '')}"></label>
           <div class="grid g2" style="gap:10px">
             <label class="field">المحافظة / المنطقة<input class="input" name="city" placeholder="مثال: بغداد · الكرخ" value="${esc(existing?.city || '')}"></label>
@@ -14878,6 +14905,7 @@ const schoolsView = {
           <div class="field">لون تطبيق المدرسة
             <div class="sch-colors" id="sch-cols">${SCH_COLORS.map(col => `<button type="button" class="sch-cbtn ${col === pickedColor ? 'on' : ''}" data-scol="${col}" style="background:${col}" aria-label="${col}"></button>`).join('')}</div>
           </div>
+          ${!existing ? `<div class="card" style="background:var(--teal-soft);border-color:rgba(11,127,112,.32);padding:10px 13px;font-size:12.5px;color:var(--teal-ink)"><b>مدرسة مصفّرة بالكامل:</b> تُنشأ المدرسة بدون أي بيانات تجريبية (0 طلاب · 0 شعب · 0 أجهزة · 0 منشورات) لتجربة وإدخال بياناتك الحقيقية من الصفر.</div>` : ''}
           <div id="sch-err" class="small" style="color:var(--red-ink);font-weight:700;display:none"></div>
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
             <button type="button" class="btn" data-close>إلغاء</button>
@@ -14889,7 +14917,7 @@ const schoolsView = {
           pickedColor = b.dataset.scol;
           $$('.sch-cbtn', m).forEach(x => x.classList.toggle('on', x === b));
         };
-        $('#sch-f', m).onsubmit = e => {
+        $('#sch-form', m).onsubmit = e => {
           e.preventDefault();
           const f = new FormData(e.target);
           const payload = { name: f.get('name'), city: f.get('city'), stage: f.get('stage'), managerName: f.get('managerName'), color: pickedColor };
