@@ -1551,6 +1551,9 @@ function markDateSelects(root = document) {
           badge.title = 'التاريخ بالأرقام — اضغط لفتح التقويم';
           badge.onclick = e => {
             e.preventDefault(); e.stopPropagation();
+            const nowTs = Date.now();
+            if (nowTs - lastSelectOpen < 320) return;
+            lastSelectOpen = nowTs;
             const curMap = extractDateMap(sel);
             if (curMap) openArabicCalendar(sel, curMap);
           };
@@ -1609,9 +1612,16 @@ function openArabicCalendar(sel, dateMap) {
     </div>
   </div>`;
 
+  const openedAt = Date.now();
+  let downOnScrim = false;
   const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
-  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  scrim.addEventListener('pointerdown', e => { downOnScrim = (e.target === scrim); });
+  scrim.addEventListener('click', e => {
+    if (e.target.closest('[data-hp-x]')) { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.target === scrim && downOnScrim && Date.now() - openedAt > 350) close();
+    downOnScrim = false;
+  });
   document.addEventListener('keydown', onKey);
 
   const yIn = $('#hcal-yin', scrim);
@@ -1708,9 +1718,16 @@ function openCustomSelect(sel) {
     <div class="hp-list" id="hp-list"></div>
   </div>`;
 
+  const openedAt = Date.now();
+  let downOnScrim = false;
   const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); };
   const onKey = e => { if (e.key === 'Escape') close(); };
-  scrim.addEventListener('click', e => { if (e.target === scrim || e.target.closest('[data-hp-x]')) close(); });
+  scrim.addEventListener('pointerdown', e => { downOnScrim = (e.target === scrim); });
+  scrim.addEventListener('click', e => {
+    if (e.target.closest('[data-hp-x]')) { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (e.target === scrim && downOnScrim && Date.now() - openedAt > 350) close();
+    downOnScrim = false;
+  });
   document.addEventListener('keydown', onKey);
 
   const listEl = $('#hp-list', scrim);
@@ -1738,21 +1755,29 @@ function openCustomSelect(sel) {
   }, 40);
 }
 let lastSelectOpen = 0;
+function isCustomSelectTarget(sel) {
+  return !!sel && !sel.disabled && !sel.multiple && !sel.hasAttribute('data-native-select') && sel.id !== 'camsel';
+}
+function suppressNativeSelect(e) {
+  const sel = e.target?.closest?.('select');
+  if (!isCustomSelectTarget(sel)) return;
+  // Block native OS dropdown on mousedown without prematurely mounting the sheet before finger-lift.
+  e.preventDefault();
+}
 function handleSelectTrigger(e) {
-  const sel = e.target.closest?.('select');
-  if (!sel || sel.disabled || sel.multiple || sel.hasAttribute('data-native-select') || sel.id === 'camsel') return;
+  const sel = e.target?.closest?.('select');
+  if (!isCustomSelectTarget(sel)) return;
   e.preventDefault();
   e.stopPropagation();
   sel.blur();
   const nowTs = Date.now();
-  if (nowTs - lastSelectOpen < 260) return;
+  if (nowTs - lastSelectOpen < 320) return;
   lastSelectOpen = nowTs;
   const dmap = extractDateMap(sel);
   if (dmap) openArabicCalendar(sel, dmap);
   else openCustomSelect(sel);
 }
-document.addEventListener('pointerdown', handleSelectTrigger, true);
-document.addEventListener('mousedown', handleSelectTrigger, true);
+document.addEventListener('mousedown', suppressNativeSelect, true);
 document.addEventListener('click', handleSelectTrigger, true);
 document.addEventListener('keydown', e => {
   if (!['Enter', ' ', 'ArrowDown', 'ArrowUp'].includes(e.key)) return;

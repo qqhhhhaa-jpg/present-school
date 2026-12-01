@@ -5917,6 +5917,9 @@ label.field {
   flex-direction: column;
   gap: 12px;
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
 }
 .hcal-nav {
   display: flex;
