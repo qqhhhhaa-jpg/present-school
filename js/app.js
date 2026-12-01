@@ -60,6 +60,7 @@ const SCHOOL_ADMIN_NAV = [
 const NAV = {
   owner: [['schools', 'كل المدارس', 'grid'], ...SCHOOL_ADMIN_NAV],
   admin: SCHOOL_ADMIN_NAV,
+  deputy: SCHOOL_ADMIN_NAV.filter(([id]) => id !== 'users' && id !== 'audit'),
   teacher: [
     ['teacher', 'اليوم', 'home'],
     ['attendance', 'حضور الطلاب', 'check'],
@@ -78,9 +79,15 @@ const NAV = {
   parent: [['parent', 'أولادي', 'child'], ['posts', 'المنشورات', 'book'], ['timetable', 'الجدول', 'calendar'], ['marks', 'الدرجات', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
   student: [['me', 'اليوم', 'home'], ['timetable', 'جدولي', 'calendar'], ['posts', 'واجباتي', 'book'], ['marks', 'درجاتي', 'grade'], ['ask', 'اسأل المدرسة', 'chat'], ['myatt', 'حضوري', 'check'], ['notes', 'الإشعارات', 'bell'], ['update', 'تحديث التطبيق', 'download']],
 };
-// A teacher sees only the sections the school gave them permission for.
+// A teacher or deputy sees only the sections the school gave them permission for.
 const NAV_PERM = { inbox: 'inbox', reports: 'reports', promotion: 'reports', exemptions: 'exemptions' };
-function navFor(c) { const items = NAV[c.role]; if (c.role !== 'teacher') return items; const tid = c.roleInfo.teacherId; return items.filter(([id]) => !NAV_PERM[id] || db.teacherCan(tid, NAV_PERM[id])); }
+const DEPUTY_NAV_PERM = { attendance: 'att', students: 'students', classes: 'students', staffAtt: 'staffAtt', exemptions: 'exemptions', devices: 'exemptions', timetable: 'tt', posts: 'posts', marks: 'marks', reports: 'reports', promotion: 'reports', inbox: 'inbox', school: 'school' };
+function navFor(c) {
+  const items = NAV[c.role];
+  if (c.role === 'teacher') { const tid = c.roleInfo.teacherId; return items.filter(([id]) => !NAV_PERM[id] || db.teacherCan(tid, NAV_PERM[id])); }
+  if (c.role === 'deputy') { const did = c.roleInfo.deputyId; return items.filter(([id]) => !DEPUTY_NAV_PERM[id] || db.deputyCan(did, DEPUTY_NAV_PERM[id])); }
+  return items;
+}
 const SIDE_GROUPS = [
   ['إدارة المنصة', ['schools']],
   ['المتابعة اليومية', ['dashboard', 'teacher', 'parent', 'me']],
@@ -92,7 +99,7 @@ const SIDE_GROUPS = [
   ['النظام', ['users', 'audit', 'school', 'update']],
 ];
 // Phone: four main sections in the bottom bar, everything else in «المزيد» (a sheet that slides up).
-const PRIMARY = { owner: ['dashboard', 'attendance', 'posts', 'inbox'], admin: ['dashboard', 'attendance', 'posts', 'inbox'], teacher: ['teacher', 'attendance', 'posts', 'marks'], parent: ['parent', 'posts', 'marks', 'ask'], student: ['me', 'timetable', 'posts', 'marks'] };
+const PRIMARY = { owner: ['dashboard', 'attendance', 'posts', 'inbox'], admin: ['dashboard', 'attendance', 'posts', 'inbox'], deputy: ['dashboard', 'attendance', 'posts', 'inbox'], teacher: ['teacher', 'attendance', 'posts', 'marks'], parent: ['parent', 'posts', 'marks', 'ask'], student: ['me', 'timetable', 'posts', 'marks'] };
 const TILE = { schools: '#1E2B5C', staffAtt: '#0B7F70', exemptions: '#6A5A9E', promotion: '#6A5A9E', dashboard: '#2B428C', users: '#3D5A80', attendance: '#0B7F70', reports: '#2F5592', students: '#148678', classes: '#6A5A9E', posts: '#C47F17', marks: '#C8453F', timetable: '#2F5592', inbox: '#0E8A7A', ask: '#0B7F70', devices: '#3D5A80', audit: '#4B5B78', school: '#3D5A80', update: '#0B7F70', teacher: '#2B428C', parent: '#2B428C', me: '#2B428C', myatt: '#0B7F70', notes: '#C47F17' };
 function mobileNav(c, name, items, groups, other, cred, link) {
   const prim = PRIMARY[c.role].map(id => items.find(it => it[0] === id)).filter(Boolean);
@@ -121,7 +128,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-more-close]') || e.target.closest('.mtile') || e.target.closest('.macts button')) toggleMore(false);
 });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') toggleMore(false); });
-const HOME = { owner: 'schools', admin: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
+const HOME = { owner: 'schools', admin: 'dashboard', deputy: 'dashboard', teacher: 'teacher', parent: 'parent', student: 'me' };
 
 export function ctx() {
   const s = db.session(); if (!s) return null;
@@ -143,7 +150,7 @@ function badgeFor(c, id) {
   if (id === 'notes') return db.unread(c.inbox);
   if (id === 'inbox') return db.openTickets(scope());
   if (id === 'ask') return db.chatUnread(c.inbox);
-  if (id === 'timetable') { if (['owner', 'admin', 'teacher'].includes(c.role)) return db.ttPending(scope().sections); const k = readerKey(c); const kids = c.role === 'parent' ? db.childrenOf(c.roleInfo.guardianId) : [db.student(c.roleInfo.studentId)]; return k ? db.ttNew(k, kids.map(x => x.sectionId)) : 0; }
+  if (id === 'timetable') { if (['owner', 'admin', 'deputy', 'teacher'].includes(c.role)) return db.ttPending(scope().sections); const k = readerKey(c); const kids = c.role === 'parent' ? db.childrenOf(c.roleInfo.guardianId) : [db.student(c.roleInfo.studentId)]; return k ? db.ttNew(k, kids.map(x => x.sectionId)) : 0; }
   const k = readerKey(c); if (!k) return 0;
   if (id === 'posts') return db.newPosts(k);
   if (id === 'marks') return db.newMarks(k);
@@ -310,7 +317,7 @@ export function topbar(title, sub, actions = '') {
   const c = ctx();
   const ck = db.clock();
   const un = db.unread(c.inbox);
-  const canSearch = ['owner', 'admin', 'teacher'].includes(c.role);
+  const canSearch = ['owner', 'admin', 'deputy', 'teacher'].includes(c.role);
   // Back button on every page except the account's home: returns to the previous page inside the platform,
   // or to the natural parent (a section → classes, a student → students, anything else → home).
   const atHome = current ? current.name === HOME[c.role] && !current.arg : true;
@@ -757,7 +764,7 @@ function route() {
   try { if (arg) arg = decodeURIComponent(arg); } catch { } // Arabic section ids arrive URL-encoded
   if (!c) { document.body.classList.remove('msheet-open'); activeRoleKey = null; current = null; app.innerHTML = ''; views.login.render(app); window.scrollTo(0, 0); return; }
   { const u = db.credOf(c.phone); db.setActor(`${c.name}${u && !u.pending ? ' · ' + u.username : ''} (${c.roleInfo.label.split(' · ')[0]})`); }
-  const allowed = [...navFor(c).map(n => n[0]), 'notes', ...(['owner', 'admin', 'teacher'].includes(c.role) ? ['student', 'section'] : [])];
+  const allowed = [...navFor(c).map(n => n[0]), 'notes', ...(['owner', 'admin', 'deputy', 'teacher'].includes(c.role) ? ['student', 'section'] : [])];
   const target = allowed.includes(name) && views[name] ? name : HOME[c.role];
   if (target !== name) { location.replace(`#/${target}`); return; }
   // Remember where we came from so the back button returns there (not out of the platform).

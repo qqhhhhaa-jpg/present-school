@@ -416,7 +416,7 @@ function seed(mode = 'real') {
     teacherEvents, teacherPlan, teacherExcuses: [],
     exemptions,
     excuses: [], notes: [], flags: {}, posts: seedPosts(today), reads: {},
-    admins: [{ phone: '07700000001', name: 'أ. سعاد كريم' }], disabled: [],
+    admins: [{ phone: '07700000001', name: 'أ. سعاد كريم' }], deputies: [], disabled: [],
     audit: [{ ts: atTime(today, '07:30').getTime(), by: 'مالك المنصة', action: 'تفعيل الأجهزة', detail: 'بدء الدوام وتشغيل 3 أجهزة بصمة' }],
     clock: { mode, virtual: start, real: Date.now(), speed: 6, paused: mode === 'real' ? false : false },
   };
@@ -449,7 +449,7 @@ function seedBlankSchool(meta, mode = 'real') {
     marks: [], markReads: {}, finalsSeeded: true,
     tt: {}, ttSeen: {}, tickets: [], chats: {}, holidays: [],
     promotions: [], graduates: [], graduatedStore: [],
-    admins: [], disabled: [],
+    admins: [], deputies: [], disabled: [],
     creds: { '07700000000': { username: 'admin', hash: '4of9nz', ts: Date.now() } },
     totp: {},
     seen: {},
@@ -503,6 +503,7 @@ function ensureSchoolBoot(data, saved) {
   if (!data.teacherEvents) data.teacherEvents = [];
   if (!data.teacherExcuses) data.teacherExcuses = [];
   if (!data.exemptions) data.exemptions = [];
+  if (!data.deputies) data.deputies = [];
   data.clock.real = Date.now();
   return data;
 }
@@ -670,7 +671,7 @@ function addEvent(ev, quiet) {
 }
 
 function tick(quiet) {
-  if (S.clock.mode === 'real' && dayKey(new Date()) !== S.day) { const keep = { students: S.students, guardians: S.guardians, teachers: S.teachers, admins: S.admins, disabled: S.disabled, posts: S.posts, reads: S.reads, settings: S.settings, audit: S.audit, notes: S.notes, excuses: S.excuses, events: S.events, eid: S.eid, seen: S.seen, marks: S.marks, markReads: S.markReads, creds: S.creds, totp: S.totp, holidays: S.holidays, chats: S.chats, tickets: S.tickets, tt: S.tt, ttSeen: S.ttSeen, promotions: S.promotions, graduates: S.graduates, graduatedStore: S.graduatedStore, finalsSeeded: S.finalsSeeded, teacherEvents: S.teacherEvents, teacherExcuses: S.teacherExcuses, exemptions: S.exemptions };
+  if (S.clock.mode === 'real' && dayKey(new Date()) !== S.day) { const keep = { students: S.students, guardians: S.guardians, teachers: S.teachers, admins: S.admins, deputies: S.deputies || [], disabled: S.disabled, posts: S.posts, reads: S.reads, settings: S.settings, audit: S.audit, notes: S.notes, excuses: S.excuses, events: S.events, eid: S.eid, seen: S.seen, marks: S.marks, markReads: S.markReads, creds: S.creds, totp: S.totp, holidays: S.holidays, chats: S.chats, tickets: S.tickets, tt: S.tt, ttSeen: S.ttSeen, promotions: S.promotions, graduates: S.graduates, graduatedStore: S.graduatedStore, finalsSeeded: S.finalsSeeded, teacherEvents: S.teacherEvents, teacherExcuses: S.teacherExcuses, exemptions: S.exemptions };
     S = Object.assign(seed('real'), keep); IDX = null; pruneExpiredProofs(Date.now()); emit('reset'); return; }
   const t = now();
   const base = S.today;
@@ -1387,7 +1388,7 @@ export function search(q, scope = {}) {
 /* ---------------- notifications ---------------- */
 function notify(phone, n) { S.notes.unshift({ id: Math.random().toString(36).slice(2), phone, read: false, ...n }); }
 // The platform admin and the school managers hear about what needs a decision (devices, excuses).
-function notifyStaff(n) { [...OWNERS.map(o => o.phone), ...S.admins.map(a => a.phone)].forEach(p => notify(p, n)); }
+function notifyStaff(n) { [...new Set([...OWNERS.map(o => o.phone), ...S.admins.map(a => a.phone), ...(S.deputies || []).map(d => d.phone)])].forEach(p => notify(p, n)); }
 export const notes = phone => S.notes.filter(n => n.phone === phone).sort((a, b) => b.ts - a.ts);
 export const unread = phone => S.notes.filter(n => n.phone === phone && !n.read).length;
 export function readAll(phone) { S.notes.forEach(n => { if (n.phone === phone) n.read = true; }); emit('notes'); }
@@ -1403,6 +1404,7 @@ export function rolesFor(phone) {
   const roles = [];
   const o = OWNERS.find(x => x.phone === phone); if (o) roles.push({ role: 'owner', name: o.name, label: 'الأدمن · يدير النظام · كامل الصلاحيات' });
   const a = S.admins.find(x => x.phone === phone); if (a) roles.push({ role: 'admin', name: a.name, label: 'مدير المدرسة · يدير المدرسة · كامل الصلاحيات' });
+  const d = (S.deputies || []).find(x => x.phone === phone); if (d) roles.push({ role: 'deputy', name: d.name, label: 'معاون مدرسة · متابعة شؤون المدرسة والطلبة', deputyId: d.id });
   const t = S.teachers.find(x => x.phone === phone); if (t) roles.push({ role: 'teacher', name: t.name, label: 'مدرس', teacherId: t.id });
   const g = S.guardians.find(x => x.phone === phone);
   // A student without a phone has no login of their own; the parent follows everything from the parent account.
@@ -1515,7 +1517,7 @@ export function verifyCode(phone, code, bindSecret = '') {
    staff account (manager or teacher). On first sign-in the person sets their own password; the
    admin never knows it. Parents and students keep signing in with their phone and SMS.
    Demo only: the password is kept as a simple hash in the browser; the server stores a bcrypt hash. */
-const STAFF = ['owner', 'admin', 'teacher'];
+const STAFF = ['owner', 'admin', 'deputy', 'teacher'];
 const hashPw = s => { let h = 2166136261; for (const ch of String(s)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 function seedCreds() {
   return {
@@ -1545,7 +1547,8 @@ export function generateCreds(phone) {
   S.creds = S.creds || {};
   let username = S.creds[phone]?.username;
   if (!username) {
-    const pre = rolesFor(phone).some(r => r.role === 'admin') ? 'm' : 't';
+    const rls = rolesFor(phone);
+    const pre = rls.some(r => r.role === 'admin') ? 'm' : rls.some(r => r.role === 'deputy') ? 'd' : 't';
     let n = 1001; const used = new Set(Object.values(S.creds).map(c => c.username));
     while (used.has(pre + n)) n++;
     username = pre + n;
@@ -1828,8 +1831,8 @@ export function posts({ sections: secs, guardianId, studentId, type, forStudent 
     return true;
   }).sort((a, b) => b.ts - a.ts);
 }
-// The teacher who published a post, and the school (owner/admin), may edit or delete it.
-export const canManagePost = (p, role, teacherId) => !!p && (['owner', 'admin'].includes(role) || (role === 'teacher' && p.by === teacherId));
+// The teacher who published a post, and the school (owner/admin/deputy with posts perm), may edit or delete it.
+export const canManagePost = (p, role, teacherId) => !!p && (['owner', 'admin'].includes(role) || (role === 'deputy' && deputyCanByPhone(session()?.phone, 'posts')) || (role === 'teacher' && p.by === teacherId));
 export function updatePost(id, { title, body, due, file }, by) {
   const p = S.posts.find(x => x.id === id); if (!p) return { ok: false, errors: { title: 'المنشور غير موجود.' } };
   const errors = {}; if (!String(title || '').trim()) errors.title = 'اكتب عنواناً.';
@@ -2119,7 +2122,7 @@ export function deleteSheet(sheetId, author) {
 
 // Editing a published mark. Teachers edit only their own sheets; the manager and the admin edit any.
 // Every change keeps the old value, the new one, the reason, and who did it (name + username): nothing is silent.
-export function canEditSheet(m, role, teacherId) { return role === 'owner' || role === 'admin' || (role === 'teacher' && m.by === teacherId); }
+export function canEditSheet(m, role, teacherId) { return role === 'owner' || role === 'admin' || (role === 'deputy' && deputyCanByPhone(session()?.phone, 'marks')) || (role === 'teacher' && m.by === teacherId); }
 export function editMark(sheetId, studentId, value, reason, author) {
   const m = markSheet(sheetId); if (!m) return { ok: false, error: 'الامتحان غير موجود.' };
   if (!canEditSheet(m, author.role, author.teacherId)) return { ok: false, error: 'ما عندك صلاحية تعدّل هذا الامتحان. يعدّله المدرس اللي نشره أو الإدارة.' };
@@ -2249,7 +2252,7 @@ export function ttDiff(secId) {
   return out;
 }
 export const ttPending = secs => (secs || S.sections.map(s => s.id)).filter(id => ttDiff(id).length).length;
-export const ttCanEdit = (role, teacherId, secId) => ['owner', 'admin'].includes(role) || (role === 'teacher' && !!teacher(teacherId)?.sections.includes(secId) && teacherCan(teacherId, 'tt'));
+export const ttCanEdit = (role, teacherId, secId) => ['owner', 'admin'].includes(role) || (role === 'deputy' && deputyCanByPhone(session()?.phone, 'tt')) || (role === 'teacher' && !!teacher(teacherId)?.sections.includes(secId) && teacherCan(teacherId, 'tt'));
 export function ttSet(secId, d, p, cell, by) {
   const t = ttOf(secId); if (!t) return { ok: false };
   if (cell) { const subject = String(cell.subject || '').trim(); if (!subject) return { ok: false, error: 'اكتب اسم المادة.' }; if (subject.length > 30) return { ok: false, error: 'اسم المادة طويل.' }; cell = { subject, teacher: String(cell.teacher || '').trim() }; }
@@ -2519,13 +2522,36 @@ export function chatUnread(key) { const c = ASK(key); return c.messages.filter(m
 export function markChatSeen(key) { const c = ASK(key); if (chatUnread(key)) { c.seen = now(); emit('chat'); } }
 export function closeTicket(id) { const tk = S.tickets.find(t => t.id === id); if (tk) { tk.status = 'closed'; emit('chat'); } }
 
-/* ---------------- accounts management (owner only) ---------------- */
+/* ---------------- accounts management (owner/admin) ---------------- */
 export function accounts() {
-  const phones = new Set([...OWNERS.map(x => x.phone), ...S.admins.map(x => x.phone), ...S.teachers.map(t => t.phone), ...S.guardians.map(g => g.phone), ...S.students.filter(s => s.phone).map(s => s.phone)]);
+  const phones = new Set([...OWNERS.map(x => x.phone), ...S.admins.map(x => x.phone), ...(S.deputies || []).map(x => x.phone), ...S.teachers.map(t => t.phone), ...S.guardians.map(g => g.phone), ...S.students.filter(s => s.phone).map(s => s.phone)]);
   return [...phones].map(phone => ({ phone, roles: rolesFor(phone), disabled: S.disabled.includes(phone), owner: OWNERS.some(o => o.phone === phone) }))
     .sort((a, b) => (b.owner - a.owner) || rank(a) - rank(b));
 }
-const rank = a => ['owner', 'admin', 'teacher', 'parent', 'student'].indexOf(a.roles[0]?.role);
+const rank = a => ['owner', 'admin', 'deputy', 'teacher', 'parent', 'student'].indexOf(a.roles[0]?.role);
+/* ---------------- deputy (معاون مدرسة) access ---------------- */
+export const DEPUTY_PERMS = {
+  att: 'حضور الطلاب والأعذار',
+  students: 'إدارة الطلاب والصفوف والشعب',
+  staffAtt: 'متابعة حضور الكادر',
+  exemptions: 'استثناءات البصمة والأجهزة',
+  posts: 'الواجبات والتبليغات والنشر',
+  marks: 'رصد وتعديل الدرجات',
+  tt: 'تعديل ونشر الجدول الأسبوعي',
+  reports: 'التقارير وترحيل الطلبة',
+  inbox: 'رسائل أولياء الأمور',
+  school: 'إعدادات المدرسة والعطل',
+};
+const DEFAULT_DEPUTY_PERMS = () => ({ att: true, students: true, staffAtt: true, exemptions: true, posts: true, marks: true, tt: true, reports: true, inbox: true, school: false });
+export const deputies = () => S.deputies || [];
+export const deputy = id => (S.deputies || []).find(d => d.id === id);
+export const deputyPerms = id => ({ ...DEFAULT_DEPUTY_PERMS(), ...(deputy(id)?.perms || {}) });
+export const deputyCan = (id, perm) => !!deputyPerms(id)[perm];
+function deputyCanByPhone(phone, perm) {
+  const p = normalizePhone(phone || '');
+  const d = (S.deputies || []).find(x => x.phone === p);
+  return d ? deputyCan(d.id, perm) : false;
+}
 /* ---------------- teacher access: which sections, and what they may do ----------------
    scope 'all' = every section (new ones too), 'grades' = every section of the chosen grades (new ones too),
    'sections' = only the ticked sections. The section list is kept up to date when sections are added. */
@@ -2540,25 +2566,33 @@ export function teacherScopeText(t) {
   if (t.scope === 'grades') return (t.grades || []).map(g => grade(g)?.name).filter(Boolean).join('، ') + ' (كل الشعب)';
   return t.sections.map(sectionShort).join('، ');
 }
-export function saveAccount({ phone, name, admin, teacher, subject, sections: secs, disabled, scope = 'sections', grades: gIds = [], perms }) {
+export function saveAccount({ phone, name, admin, deputy: isDeputy, deputyPerms: dPerms, teacher, subject, sections: secs, disabled, scope = 'sections', grades: gIds = [], perms }) {
   phone = normalizePhone(phone);
   const errors = {};
   if (!validPhone(phone)) errors.phone = 'الرقم يجب أن يكون 11 رقماً ويبدأ بـ 07.';
   if (!String(name || '').trim()) errors.name = 'اكتب الاسم.';
   if (teacher && scope === 'grades' && !gIds.length) errors.sections = 'اختر صف واحد على الأقل.';
   if (teacher && scope === 'sections' && (!secs || !secs.length)) errors.sections = 'اختر شعب المدرس.';
-  if (!admin && !teacher && !rolesFor(phone).some(r => r.role === 'parent' || r.role === 'student')) errors.roles = 'اختر دوراً واحداً على الأقل.';
+  if (!admin && !isDeputy && !teacher && !rolesFor(phone).some(r => r.role === 'parent' || r.role === 'student')) errors.roles = 'اختر دوراً واحداً على الأقل.';
   if (OWNERS.some(o => o.phone === phone)) errors.phone = 'حساب الأدمن لا يُعدَّل.';
   if (normalizePhone(session()?.phone || '') === phone && (disabled || !admin) && rolesFor(phone).some(r => r.role === 'admin')) errors.roles = 'ما تكدر توقف حسابك أو تشيل صلاحيتك بنفسك.';
   if (Object.keys(errors).length) return { ok: false, errors };
   name = name.trim();
   const isNew = !rolesFor(phone).length;
   S.admins = S.admins.filter(a => a.phone !== phone); if (admin) S.admins.push({ phone, name });
+  S.deputies = S.deputies || [];
+  let dep = S.deputies.find(x => x.phone === phone);
+  if (isDeputy) {
+    if (!dep) { dep = { id: 'd' + (S.deputies.length + 1) + (Date.now() % 1000), phone }; S.deputies.push(dep); }
+    Object.assign(dep, { name, perms: dPerms ? { ...DEFAULT_DEPUTY_PERMS(), ...dPerms } : (dep.perms || DEFAULT_DEPUTY_PERMS()) });
+  } else if (dep) {
+    S.deputies = S.deputies.filter(x => x !== dep);
+  }
   let t = S.teachers.find(x => x.phone === phone);
   if (teacher) { if (!t) { t = { id: 't' + (S.teachers.length + 1) + Date.now() % 1000, phone }; S.teachers.push(t); } Object.assign(t, { name, subject: subject || '', scope, grades: scope === 'grades' ? gIds : [], sections: secs || [], perms: perms || ALL_PERMS() }); t.sections = scopeSections(t); }
   else if (t) S.teachers = S.teachers.filter(x => x !== t);
   S.disabled = S.disabled.filter(p => p !== phone); if (disabled) S.disabled.push(phone);
-  log(isNew ? 'إنشاء حساب' : 'تعديل صلاحيات', `${name} · ${rolesFor(phone).map(r => r.label).join('، ') || 'بدون دور'}${t && teacher ? ` · الشعب: ${teacherScopeText(t)}${Object.values(t.perms).some(v => !v) ? ` · بدون: ${Object.entries(t.perms).filter(([, v]) => !v).map(([k]) => TEACHER_PERMS[k]).join('، ')}` : ''}` : ''}${disabled ? ' · موقوف' : ''}`);
+  log(isNew ? 'إنشاء حساب' : 'تعديل صلاحيات', `${name} · ${rolesFor(phone).map(r => r.label.split(' · ')[0]).join('، ') || 'بدون دور'}${dep && isDeputy ? (Object.values(dep.perms).some(v => !v) ? ` · معاون بدون: ${Object.entries(dep.perms).filter(([, v]) => !v).map(([k]) => DEPUTY_PERMS[k]).join('، ')}` : ' · معاون بكل الصلاحيات') : ''}${t && teacher ? ` · الشعب: ${teacherScopeText(t)}${Object.values(t.perms).some(v => !v) ? ` · بدون: ${Object.entries(t.perms).filter(([, v]) => !v).map(([k]) => TEACHER_PERMS[k]).join('، ')}` : ''}` : ''}${disabled ? ' · موقوف' : ''}`);
   emit('accounts');
   return { ok: true };
 }
